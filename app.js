@@ -1,0 +1,1291 @@
+// Akun Admin untuk melihat rekap, kelola peserta PKL, & cetak nilai (password disimpan sebagai hash SHA-256)
+const ADMIN_ACCOUNTS = [
+  {
+    username: "admin",
+    passwordHash: "5c303596998e828db7444f37fb6c56bf97cd2796ec9ddcf4d8374e367a762030",
+    name: "Admin Dooren'z"
+  }
+];
+
+// Daftar akun peserta PKL bawaan (Admin juga dapat menambah/menghapus langsung di Panel Admin)
+const DEFAULT_PKL_ACCOUNTS = [
+  { username: "pkl01", password: "doorenz01", name: "Peserta PKL 01", school: "SMK Samarinda" }
+];
+
+const RESULTS_STORAGE_KEY = "doorenz_pkl_results_v1";
+const PKL_ACCOUNTS_STORAGE_KEY = "doorenz_pkl_accounts_v1";
+
+// Bank soal lengkap PKL: Dooren'z Percetakan Samarinda (42 soal unik -> diacak 20 soal tiap ujian)
+const QUESTION_BANK = [
+  // 1-4: Profil Dooren'z & Layanan
+  {
+    topic: "Profil Dooren'z",
+    q: "Dooren'z Creative / Dooren'z Percetakan di Samarinda bergerak terutama di bidang usaha apa?",
+    options: [
+      "Perakitan komputer dan jaringan LAN",
+      "Percetakan, sablon kemasan (packaging), dan jasa desain grafis",
+      "Penjualan bahan bangunan dan alat pertukangan",
+      "Jasa akuntansi dan pelaporan pajak"
+    ],
+    answer: 1,
+    explain: "Dooren'z Creative di Samarinda melayani percetakan/offset, sablon plastik dan kemasan (cup/kotak take away), serta jasa desain grafis."
+  },
+  {
+    topic: "Profil Dooren'z",
+    q: "Salah satu produk kemasan (packaging) yang umum dikerjakan untuk pelanggan UMKM di Dooren'z Percetakan Samarinda adalah...",
+    options: [
+      "Sablon gelas plastik (cup) dan kotak take away",
+      "Pembuatan aplikasi perbankan nasional",
+      "Pemasangan instalasi listrik gedung",
+      "Pencetakan pelat nomor kendaraan"
+    ],
+    answer: 0,
+    explain: "Layanan sablon dan packaging meliputi sablon plastik, gelas cup minuman, dan kotak take away untuk branding UMKM."
+  },
+  {
+    topic: "Profil Dooren'z",
+    q: "Layanan desain grafis di usaha percetakan kreatif seperti Dooren'z Samarinda umumnya mencakup pembuatan...",
+    options: [
+      "Logo, desain kemasan produk, layout promosi, dan ilustrasi",
+      "Pemasangan menara pemancar sinyal seluler",
+      "Perakitan mesin diesel industri",
+      "Pengecoran beton jalan raya"
+    ],
+    answer: 0,
+    explain: "Divisi desain kreatif menangani kebutuhan visual seperti logo usaha, desain kemasan, poster/brosur promosi, dan ilustrasi."
+  },
+  {
+    topic: "Profil Dooren'z",
+    q: "Mengapa usaha UMKM kuliner di Samarinda banyak memesan kemasan bersablon/bercetak merek sendiri?",
+    options: [
+      "Agar makanan tidak perlu dimasak",
+      "Sebagai media branding untuk meningkatkan identitas dan daya tarik produk",
+      "Supaya ukuran gelas otomatis bertambah besar",
+      "Untuk menggantikan fungsi kulkas penyimpanan"
+    ],
+    answer: 1,
+    explain: "Kemasan dengan logo dan identitas visual membantu produk UMKM lebih mudah diingat dan terlihat profesional di mata pembeli."
+  },
+
+  // 5-12: Pekerja Percetakan, Helper PKL & K3
+  {
+    topic: "Pekerja Percetakan",
+    q: "Pekerja percetakan yang bertugas menerima brief klien, mencatat spesifikasi bahan/ukuran, serta menghitung estimasi biaya adalah...",
+    options: [
+      "Operator mesin cetak",
+      "Customer Service / Kasir",
+      "Tim Finishing",
+      "Teknisi listrik"
+    ],
+    answer: 1,
+    explain: "Customer Service/Kasir berada di garda depan untuk mencatat detail pesanan (ukuran, bahan, jumlah, deadline) dan estimasi harga."
+  },
+  {
+    topic: "Pekerja Percetakan",
+    q: "Sebelum desain masuk ke tahap cetak massal oleh operator mesin, langkah wajib yang harus dilakukan pekerja desain/CS kepada pelanggan adalah...",
+    options: [
+      "Langsung memotong kertas terlebih dahulu",
+      "Meminta persetujuan pratinjau desain (ACC / Proofing)",
+      "Menghapus file master setelah selesai didesain",
+      "Mengubah ukuran desain secara sepihak"
+    ],
+    answer: 1,
+    explain: "ACC/Proofing memastikan tidak ada salah ketik (typo), salah kontak, atau ketidaksesuaian ukuran sebelum dicetak dalam jumlah banyak."
+  },
+  {
+    topic: "Pekerja Percetakan",
+    q: "Tugas utama tim Finishing & Quality Control (QC) setelah hasil cetak keluar dari mesin adalah...",
+    options: [
+      "Membuat konsep logo dari awal",
+      "Memotong sesuai crop mark, laminasi, melipat kemasan, dan mengecek kualitas akhir",
+      "Mencari klien baru di media sosial",
+      "Menghitung gaji karyawan setiap bulan"
+    ],
+    answer: 1,
+    explain: "Tim Finishing & QC menyelesaikan tahap akhir (potong, laminasi, lipat/jilid) dan memastikan cetakan bebas cacat serta sesuai jumlah."
+  },
+  {
+    topic: "Pekerja Percetakan",
+    q: "Urutan alur kerja (workflow) order percetakan yang paling tepat adalah...",
+    options: [
+      "Cetak -> Desain -> Brief -> Finishing -> QC",
+      "Finishing -> Brief -> Cetak -> Desain -> Serah Terima",
+      "Brief & Order -> Desain & ACC -> Pra-Cetak -> Produksi Cetak -> Finishing & QC -> Serah Terima",
+      "Pra-Cetak -> Serah Terima -> Desain -> Brief"
+    ],
+    answer: 2,
+    explain: "Alur produksi yang tertib dimulai dari pencatatan brief, desain & ACC, pengecekan pra-cetak, produksi cetak, finishing & QC, lalu serah terima."
+  },
+  {
+    topic: "Helper Percetakan",
+    q: "Dalam tim produksi percetakan, berikut yang merupakan contoh tugas helper yang tepat saat membantu operasional adalah...",
+    options: [
+      "Mengubah harga jual percetakan tanpa sepengetahuan kasir",
+      "Membantu menyiapkan bahan, melipat/merapikan kemasan saat finishing, dan menghitung jumlah pesanan sesuai arahan operator",
+      "Menyetujui ACC desain pelanggan tanpa melibatkan desainer",
+      "Mematikan mesin cetak yang sedang berjalan tanpa melapor"
+    ],
+    answer: 1,
+    explain: "Helper membantu kelancaran kerja tim seperti menyiapkan bahan, membantu finishing/pengemasan, menghitung kelengkapan pesanan, dan menjaga kebersihan area kerja."
+  },
+  {
+    topic: "Helper Percetakan",
+    q: "Saat membantu menghitung dan mengepak kotak take away yang baru selesai dilipat, sikap teliti yang harus dilakukan helper adalah...",
+    options: [
+      "Memasukkan dus yang sobek atau kotor tinta ke bagian paling bawah agar tidak terlihat",
+      "Menyisihkan kemasan yang cacat cetak/terlipat miring dan memastikan jumlah sesuai pesanan",
+      "Mengurangi jumlah pesanan tanpa memberi tahu operator",
+      "Langsung membuang seluruh hasil cetak"
+    ],
+    answer: 1,
+    explain: "Quality Control dasar oleh helper memastikan barang yang dikemas bersih, rapi, tidak cacat, dan jumlahnya tepat."
+  },
+  {
+    topic: "K3 Percetakan",
+    q: "Saat pekerja bagian sablon kemasan atau cetak bekerja di area tinta, alat pelindung diri (APD) dasar dan kondisi ruang yang penting diperhatikan adalah...",
+    options: [
+      "Masker dan ventilasi udara yang baik",
+      "Helm proyek baja",
+      "Kacamata las listrik",
+      "Sepatu selam"
+    ],
+    answer: 0,
+    explain: "Masker, sarung tangan bila perlu, serta sirkulasi udara yang baik menjaga pekerja tetap aman dan nyaman di area tinta sablon maupun cetak."
+  },
+  {
+    topic: "K3 Percetakan",
+    q: "Mengapa operator mesin pemotong kertas (guillotine) dan mesin laminating panas harus bekerja dengan fokus penuh tanpa bercanda?",
+    options: [
+      "Agar suara mesin lebih pelan",
+      "Karena pisau potong sangat tajam dan rol laminating bersuhu tinggi yang berisiko melukai tangan",
+      "Supaya warna tinta menjadi lebih terang",
+      "Agar komputer desainer tidak lambat"
+    ],
+    answer: 1,
+    explain: "Mesin potong kertas dan mesin laminating panas memiliki risiko kecelakaan kerja serius bila pekerja tidak fokus."
+  },
+  {
+    topic: "K3 Percetakan",
+    q: "Cara mengangkat tumpukan kertas atau dus bahan yang berat secara aman (ergonomis) di gudang percetakan adalah...",
+    options: [
+      "Membungkukkan punggung lurus sambil menghentak beban",
+      "Menekuk lutut dengan punggung tetap tegak dan mendekatkan beban ke tubuh",
+      "Menarik kardus dari ujung menggunakan satu jari",
+      "Melempar tumpukan kertas dari jarak jauh"
+    ],
+    answer: 1,
+    explain: "Posisi jongkok/menekuk lutut dengan punggung tegak melindungi tulang belakang dari cedera pinggang."
+  },
+  {
+    topic: "K3 Percetakan",
+    q: "Mengapa sisa potongan kertas (scrap) di sekitar mesin potong dan area finishing harus rutin dibersihkan?",
+    options: [
+      "Agar ruangan terasa lebih panas",
+      "Untuk mencegah pekerja terpeleset, menjaga jalur kerja rapi, dan menghindari bahaya kebakaran",
+      "Supaya harga cetak naik",
+      "Agar tinta printer cepat habis"
+    ],
+    answer: 1,
+    explain: "Kertas sisa potongan yang berserakan di lantai mudah membuat kaki terpeleset dan rawan terbakar bila dekat sumber panas."
+  },
+
+  // 15-21: Unsur & Prinsip Desain Grafis
+  {
+    topic: "Desain Grafis",
+    q: "Prinsip tata letak (layout) yang bertujuan menonjolkan informasi paling penting—seperti nama produk atau diskon utama—disebut...",
+    options: [
+      "Tekstur",
+      "Hierarki Visual / Emphasis (Penekanan)",
+      "Distorsi",
+      "Duplikasi"
+    ],
+    answer: 1,
+    explain: "Emphasis atau hierarki visual mengarahkan pandangan pembaca ke informasi utama terlebih dahulu."
+  },
+  {
+    topic: "Desain Grafis",
+    q: "Ruang kosong di sekitar teks dan gambar pada sebuah desain poster atau kemasan yang berfungsi memberi kesan rapi dan tidak sesak disebut...",
+    options: [
+      "White Space (Ruang Negatif)",
+      "Crop Mark",
+      "Pixelation",
+      "Color Separation"
+    ],
+    answer: 0,
+    explain: "White space membantu mata bernapas sehingga elemen desain lebih mudah dibaca dan terlihat profesional."
+  },
+  {
+    topic: "Desain Grafis",
+    q: "Agar teks pada brosur atau poster promosi mudah dibaca dengan cepat, prinsip desain yang paling perlu diperhatikan antara teks dan latar belakang adalah...",
+    options: [
+      "Kontras warna yang cukup tinggi (misal teks gelap di latar terang)",
+      "Menyamakan warna teks dengan warna latar belakang",
+      "Memperkecil ukuran huruf sekecil mungkin",
+      "Menumpuk teks di atas foto ramai tanpa kotak pelapis"
+    ],
+    answer: 0,
+    explain: "Kontras yang kuat antara warna huruf dan latar belakang membuat informasi cepat terbaca."
+  },
+  {
+    topic: "Desain Grafis",
+    q: "Fungsi utama penggunaan Grid System saat desainer menyusun katalog produk atau menu multi-halaman adalah...",
+    options: [
+      "Membuat tinta hitam menjadi biru",
+      "Menjaga konsistensi margin, perataan kolom, dan kerapian tata letak antar halaman",
+      "Menghapus gambar secara otomatis",
+      "Mengubah file JPG menjadi MP3"
+    ],
+    answer: 1,
+    explain: "Grid system adalah garis bantu kisi yang memastikan posisi teks, foto, dan margin selaras di setiap halaman."
+  },
+  {
+    topic: "Desain Grafis",
+    q: "Perbedaan keseimbangan simetris dan asimetris dalam tata letak desain adalah...",
+    options: [
+      "Simetris membagi elemen sama persis kiri-kanan/atas-bawah, sedangkan asimetris tetap seimbang secara visual meski elemennya tidak identik",
+      "Simetris hanya memakai warna merah, asimetris hanya hitam",
+      "Asimetris berarti desain berantakan tanpa aturan",
+      "Keduanya hanya digunakan untuk cetak hitam putih"
+    ],
+    answer: 0,
+    explain: "Keseimbangan simetris memberi kesan formal dan stabil, sedangkan asimetris terasa dinamis namun tetap seimbang bobot visualnya."
+  },
+  {
+    topic: "Desain Grafis",
+    q: "Prinsip desain yang memastikan seluruh elemen (warna, ikon, font, foto) dalam satu poster terlihat menyatu dan tidak saling bertabrakan tema disebut...",
+    options: [
+      "Unity (Kesatuan)",
+      "Bleed",
+      "Overprint",
+      "Trim"
+    ],
+    answer: 0,
+    explain: "Unity (kesatuan) membuat seluruh bagian desain terasa sebagai satu karya utuh yang serasi."
+  },
+
+  // 22-27: Tipografi
+  {
+    topic: "Tipografi",
+    q: "Kategori huruf tanpa kait di ujungnya (seperti Poppins, Montserrat, atau Arial) yang memberi kesan modern dan mudah dibaca pada kemasan disebut...",
+    options: [
+      "Serif",
+      "Sans Serif",
+      "Script",
+      "Blackletter"
+    ],
+    answer: 1,
+    explain: "Sans Serif berarti 'tanpa kait', tampil bersih, modern, dan tinggi keterbacaannya di berbagai ukuran media."
+  },
+  {
+    topic: "Tipografi",
+    q: "Jenis huruf berkait kecil di ujung batangnya seperti Times New Roman atau Garamond yang memberi kesan klasik dan formal termasuk kategori...",
+    options: [
+      "Serif",
+      "Sans Serif",
+      "Monospace",
+      "Pixel"
+    ],
+    answer: 0,
+    explain: "Serif memiliki kait/kaki kecil di ujung huruf dan sering dipakai pada buku, undangan formal, dan dokumen resmi."
+  },
+  {
+    topic: "Tipografi",
+    q: "Mengapa font bergaya Script (tulisan tangan bersambung) atau Display dekoratif sebaiknya TIDAK digunakan untuk teks paragraf panjang atau komposisi bahan berukuran kecil?",
+    options: [
+      "Karena harganya mahal",
+      "Karena tingkat keterbacaannya rendah jika berukuran kecil atau disusun rapat",
+      "Karena mesin cetak tidak bisa mencetak huruf miring",
+      "Karena font Script otomatis berubah menjadi gambar"
+    ],
+    answer: 1,
+    explain: "Font Script/Display cocok untuk judul pendek atau logo, tetapi melelahkan mata bila dipakai untuk isi teks panjang/kecil."
+  },
+  {
+    topic: "Tipografi",
+    q: "Perbedaan antara legibility dan readability dalam tipografi desain cetak adalah...",
+    options: [
+      "Legibility adalah warna tinta, readability adalah ketebalan kertas",
+      "Legibility adalah kejelasan bentuk tiap huruf, sedangkan readability adalah kenyamanan membaca susunan teks/paragraf",
+      "Keduanya hanya berlaku untuk desain website, bukan cetak",
+      "Legibility memakai huruf besar semua, readability memakai huruf miring"
+    ],
+    answer: 1,
+    explain: "Legibility menilai seberapa mudah satu karakter dibedakan dari karakter lain; readability menilai kenyamanan membaca teks secara keseluruhan."
+  },
+  {
+    topic: "Tipografi",
+    q: "Dalam pengaturan tipografi, jarak vertikal antar baris teks dalam satu paragraf disebut...",
+    options: [
+      "Leading",
+      "Bleed",
+      "Crop Mark",
+      "Resolution"
+    ],
+    answer: 0,
+    explain: "Leading mengatur jarak antar baris teks; Kerning mengatur jarak dua huruf tertentu; Tracking mengatur jarak huruf secara keseluruhan."
+  },
+  {
+    topic: "Tipografi",
+    q: "Berapa batas ideal jumlah variasi jenis font dalam satu desain media promosi agar tetap rapi dan profesional?",
+    options: [
+      "Maksimal 2–3 jenis font yang saling melengkapi",
+      "Minimal 10 jenis font berbeda per halaman",
+      "Setiap kata wajib memakai font yang berbeda",
+      "Tidak boleh memakai huruf sama sekali"
+    ],
+    answer: 0,
+    explain: "Membatasi kombinasi font maksimal 2–3 jenis menjaga hierarki visual jelas dan mencegah tampilan berantakan."
+  },
+
+  // 28-32: Manajemen Warna & Psikologi Warna
+  {
+    topic: "Manajemen Warna",
+    q: "Mode warna yang WAJIB digunakan pada file desain sebelum dicetak ke mesin percetakan agar hasil warna tinta tidak meleset jauh adalah...",
+    options: [
+      "RGB (Red, Green, Blue)",
+      "CMYK (Cyan, Magenta, Yellow, Black)",
+      "HEX Web Color",
+      "HSB"
+    ],
+    answer: 1,
+    explain: "Mesin percetakan menggunakan tinta CMYK. Mode RGB hanya untuk tampilan layar (monitor/HP) berbasis cahaya."
+  },
+  {
+    topic: "Manajemen Warna",
+    q: "Mengapa warna biru atau hijau neon yang sangat terang di layar HP (mode RGB) sering terlihat lebih redup saat sudah dicetak di kertas?",
+    options: [
+      "Karena layar memancarkan cahaya (aditif), sedangkan tinta CMYK di kertas bersifat memantulkan cahaya (subtraktif) dengan cakupan warna lebih terbatas",
+      "Karena kertas menyerap listrik dari komputer",
+      "Karena mesin cetak hanya memiliki tinta putih",
+      "Karena ukuran resolusi selalu 10 DPI"
+    ],
+    answer: 0,
+    explain: "Gamut warna cahaya RGB lebih luas dibanding tinta fisik CMYK sehingga warna neon digital akan turun kecerahannya saat dicetak."
+  },
+  {
+    topic: "Manajemen Warna",
+    q: "Kombinasi warna yang letaknya saling berseberangan pada lingkaran warna (misalnya biru dengan oranye) untuk menghasilkan kontras tinggi disebut harmoni...",
+    options: [
+      "Komplementer",
+      "Monokromatik",
+      "Akromatik",
+      "Grayscale"
+    ],
+    answer: 0,
+    explain: "Warna komplementer berada berseberangan di roda warna sehingga menciptakan kontras kuat dan menarik perhatian."
+  },
+  {
+    topic: "Manajemen Warna",
+    q: "Dalam psikologi warna untuk desain kemasan UMKM makanan/minuman atau poster promo diskon, warna merah dan kuning sering dipilih karena...",
+    options: [
+      "Memberi kesan membosankan dan mengantuk",
+      "Membangkitkan selera makan, energi, dan menarik perhatian cepat",
+      "Membuat tulisan menjadi tidak terlihat",
+      "Menghemat pemakaian kertas"
+    ],
+    answer: 1,
+    explain: "Merah dan kuning/oranye secara psikologis memicu nafsu makan dan menciptakan rasa urgensi pada promosi."
+  },
+  {
+    topic: "Manajemen Warna",
+    q: "Proses pemecahan warna desain menjadi beberapa pelat atau screen terpisah (misal Cyan, Magenta, Yellow, Black, atau warna spot) untuk cetak offset/sablon disebut...",
+    options: [
+      "Separasi Warna (Color Separation)",
+      "Cropping",
+      "Laminating",
+      "Binding"
+    ],
+    answer: 0,
+    explain: "Separasi warna memisahkan komponen tinta sehingga setiap pelat/screen sablon mencetak warnanya secara presisi."
+  },
+
+  // 33-36: Software Desain & Format File
+  {
+    topic: "Software Desain",
+    q: "Mengapa logo dan pola potong kemasan (die-cut) sebaiknya dibuat menggunakan software grafis vektor seperti CorelDRAW atau Adobe Illustrator?",
+    options: [
+      "Karena ukurannya selalu otomatis 100 MB",
+      "Karena grafis vektor tersusun dari kurva matematis sehingga tidak pecah saat diperbesar ke ukuran poster besar",
+      "Karena hanya software vektor yang bisa membuka file foto JPG",
+      "Karena software vektor tidak memerlukan komputer"
+    ],
+    answer: 1,
+    explain: "Grafis vektor bersifat resolution-independent, artinya tetap tajam ketika diperkecil untuk kartu nama maupun diperbesar untuk poster besar."
+  },
+  {
+    topic: "Software Desain",
+    q: "Untuk membuat simulasi tampilan kemasan 3D (mockup produk) agar menarik saat dipresentasikan ke klien sebelum cetak, software yang paling tepat digunakan adalah...",
+    options: [
+      "Adobe Photoshop",
+      "Notepad",
+      "Microsoft Excel",
+      "Audacity"
+    ],
+    answer: 0,
+    explain: "Adobe Photoshop berbasis raster/bitmap dengan fitur Smart Object yang sangat umum dipakai untuk mengolah mockup kemasan 3D."
+  },
+  {
+    topic: "Format File",
+    q: "Format file standar universal yang paling aman dikirim ke percetakan karena mengunci layout, ukuran halaman, dan objek vektor/gambar adalah...",
+    options: [
+      "PDF / PDF-X",
+      "MP4",
+      "TXT",
+      "GIF animasi"
+    ],
+    answer: 0,
+    explain: "PDF (khususnya standar cetak PDF/X) menjaga tata letak dan ukuran tetap akurat saat dibuka di komputer percetakan."
+  },
+  {
+    topic: "Format File",
+    q: "Kelebihan format PNG dibanding JPG saat menyimpan aset logo atau ilustrasi untuk desain kemasan adalah...",
+    options: [
+      "PNG mendukung latar belakang transparan tanpa kotak putih di belakang objek",
+      "PNG otomatis mengubah warna menjadi CMYK",
+      "JPG tidak bisa menampilkan foto manusia",
+      "PNG hanya bisa dibuka di Microsoft Word"
+    ],
+    answer: 0,
+    explain: "PNG memiliki kanal alpha (transparansi) sehingga logo mudah ditempelkan di atas latar warna apa saja."
+  },
+
+  // 37-40: Pra-Cetak, Bahan Kertas & Finishing
+  {
+    topic: "Pra-Cetak",
+    q: "Standar resolusi minimal untuk file gambar/foto yang akan dicetak pada brosur, stiker, atau kemasan skala 1:1 agar tidak buram adalah...",
+    options: [
+      "72 DPI",
+      "96 DPI",
+      "150 DPI",
+      "300 DPI"
+    ],
+    answer: 3,
+    explain: "72 DPI cukup untuk layar, tetapi untuk hasil cetak yang tajam pada jarak baca dekat diperlukan minimal 300 DPI/PPI."
+  },
+  {
+    topic: "Pra-Cetak",
+    q: "Fungsi pemberian area 'Bleed' (lebihan 2–5 mm di luar ukuran jadi) pada file desain siap cetak adalah...",
+    options: [
+      "Menambah harga jual kertas",
+      "Mencegah munculnya garis tepi putih jika pisau pemotong bergeser tipis saat proses finishing",
+      "Mengurangi ukuran file agar lebih ringan di WhatsApp",
+      "Mengubah warna CMYK menjadi hitam putih"
+    ],
+    answer: 1,
+    explain: "Bleed memastikan warna atau gambar latar tetap penuh sampai pinggiran kertas setelah dipotong mengikuti crop mark."
+  },
+  {
+    topic: "Pra-Cetak",
+    q: "Sebelum mengirim file desain vektor (misal format CDR/AI) ke operator mesin percetakan, teks sebaiknya diubah menggunakan fitur 'Convert to Curves / Create Outlines' agar...",
+    options: [
+      "Teks bisa diterjemahkan ke bahasa asing otomatis",
+      "Jenis huruf (font) tidak berubah atau berantakan jika komputer operator tidak memiliki font tersebut",
+      "Warna hitam berubah menjadi transparan",
+      "Kertas otomatis terpotong tanpa mesin"
+    ],
+    answer: 1,
+    explain: "Mengubah teks menjadi kurva/outline mengunci bentuk huruf sebagai vektor sehingga aman dibuka di komputer mana pun tanpa missing font."
+  },
+  {
+    topic: "Bahan & Finishing",
+    q: "Jenis kertas yang tebal (250–350 gsm), satu sisi halus dan sisi dalamnya putih bersih sehingga paling umum dipilih untuk kotak makanan (take away) adalah...",
+    options: [
+      "Kertas Ivory",
+      "Kertas Koran",
+      "Kertas HVS 70 gsm",
+      "Kertas Karbon"
+    ],
+    answer: 0,
+    explain: "Kertas Ivory kokoh dan bersih di kedua sisi (tidak abu-abu seperti Duplex) sehingga standar untuk dus makanan take away."
+  },
+  {
+    topic: "Bahan & Finishing",
+    q: "Untuk label stiker gelas cup minuman dingin yang sering terkena embun air atau masuk kulkas, bahan stiker yang paling tahan air adalah...",
+    options: [
+      "Stiker Vinyl",
+      "Stiker HVS biasa",
+      "Kertas Buram",
+      "Stiker Chromo tanpa laminasi"
+    ],
+    answer: 0,
+    explain: "Stiker Vinyl berbahan plastik tahan air dan tidak mudah sobek, berbeda dengan Chromo yang berbahan dasar kertas."
+  },
+  {
+    topic: "Bahan & Finishing",
+    q: "Perbedaan hasil akhir laminasi Glossy dan laminasi Doff (Matte) pada kemasan atau kartu nama adalah...",
+    options: [
+      "Glossy memberi efek mengkilap memantulkan cahaya, sedangkan Doff bertekstur halus elegan dan tidak silau",
+      "Glossy membuat kertas menjadi tipis seperti tisu",
+      "Doff hanya digunakan untuk kertas koran",
+      "Keduanya membuat tinta luntur terkena udara"
+    ],
+    answer: 0,
+    explain: "Laminasi Glossy tampak cerah mengkilap, sedangkan Doff memberi kesan lembut, mewah, dan bebas pantulan cahaya."
+  },
+  {
+    topic: "Bahan & Finishing",
+    q: "Proses pembuatan garis lekuk/tekan pada kertas karton tebal (seperti Art Carton atau Ivory) agar mudah dilipat menjadi kotak tanpa membuat tinta pecah/retak disebut...",
+    options: [
+      "Creasing / Rel",
+      "Jilid Kawat",
+      "Proofing",
+      "Tracking"
+    ],
+    answer: 0,
+    explain: "Creasing menekan alur lipatan sebelum dus dilipat oleh tim finishing/helper sehingga sudut lipatan rapi dan tidak retak."
+  }
+];
+
+const EXAM_QUESTION_COUNT = 20;
+const EXAM_DURATION_SECONDS = 20 * 60;
+const MAX_VIOLATIONS = 3;
+const POINTS_PER_QUESTION = 100 / EXAM_QUESTION_COUNT;
+
+const state = {
+  studentUsername: "",
+  studentName: "",
+  studentClass: "",
+  activeQuestions: [],
+  currentIndex: 0,
+  answers: [],
+  secondsLeft: EXAM_DURATION_SECONDS,
+  timerId: null,
+  examActive: false,
+  violations: 0,
+  lastViolationAt: 0,
+  ignoreCheatUntil: 0,
+  suppressBlur: false
+};
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+function shuffleCopy(list) {
+  const arr = list.slice();
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// Pilih 20 soal unik (tanpa duplikat) sekaligus acak posisi pilihan A/B/C/D
+function buildRandomExamQuestions() {
+  const picked = shuffleCopy(QUESTION_BANK).slice(0, EXAM_QUESTION_COUNT);
+  return picked.map((item) => {
+    const indexedOpts = item.options.map((text, idx) => ({
+      text,
+      isCorrect: idx === item.answer
+    }));
+    const shuffledOpts = shuffleCopy(indexedOpts);
+    return {
+      topic: item.topic,
+      q: item.q,
+      options: shuffledOpts.map((o) => o.text),
+      answer: shuffledOpts.findIndex((o) => o.isCorrect),
+      explain: item.explain
+    };
+  });
+}
+
+function switchTab(tabName) {
+  if (state.examActive && tabName !== "ujian") {
+    showCheatWarning("Tab materi dikunci selama ujian berlangsung.");
+    return;
+  }
+  $$(".tab-btn").forEach((btn) => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+
+  $$(".tab-panel").forEach((panel) => {
+    const active = panel.id === `tab-${tabName}`;
+    panel.classList.toggle("active", active);
+    panel.hidden = !active;
+  });
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function formatTime(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function stopTimer() {
+  if (state.timerId) {
+    clearInterval(state.timerId);
+    state.timerId = null;
+  }
+}
+
+function updateTimerDisplay() {
+  const el = $("#timer-display");
+  el.textContent = formatTime(Math.max(0, state.secondsLeft));
+  el.classList.toggle("urgent", state.secondsLeft <= 180);
+}
+
+function startTimer() {
+  stopTimer();
+  updateTimerDisplay();
+  state.timerId = setInterval(() => {
+    state.secondsLeft -= 1;
+    updateTimerDisplay();
+    if (state.secondsLeft <= 0) {
+      finishExam(true, false);
+    }
+  }, 1000);
+}
+
+function renderQuestion() {
+  const item = state.activeQuestions[state.currentIndex];
+  const total = state.activeQuestions.length;
+  const chosen = state.answers[state.currentIndex];
+  const answeredCount = state.answers.filter((v) => v !== null).length;
+
+  $("#q-counter").textContent = `Soal ${state.currentIndex + 1} / ${total}`;
+  $("#q-topic").textContent = item.topic;
+  $("#q-answered").textContent = `Terjawab ${answeredCount}/${total}`;
+  const vBadge = $("#q-violations");
+  vBadge.textContent = `Peringatan ${state.violations}/${MAX_VIOLATIONS}`;
+  vBadge.classList.toggle("has-warn", state.violations > 0);
+  $("#q-text").textContent = item.q;
+  $("#progress-fill").style.width = `${(answeredCount / total) * 100}%`;
+
+  const letters = ["A", "B", "C", "D"];
+  const optionsEl = $("#q-options");
+  optionsEl.innerHTML = "";
+
+  item.options.forEach((optText, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `option-btn${chosen === idx ? " selected" : ""}`;
+    btn.setAttribute("role", "radio");
+    btn.setAttribute("aria-checked", String(chosen === idx));
+
+    const letterSpan = document.createElement("span");
+    letterSpan.className = "opt-letter";
+    letterSpan.textContent = letters[idx];
+
+    const textSpan = document.createElement("span");
+    textSpan.textContent = optText;
+
+    btn.append(letterSpan, textSpan);
+    btn.addEventListener("click", () => {
+      state.answers[state.currentIndex] = idx;
+      renderQuestion();
+      renderDots();
+    });
+    optionsEl.appendChild(btn);
+  });
+
+  $("#btn-prev").disabled = state.currentIndex === 0;
+  const isLast = state.currentIndex === total - 1;
+  $("#btn-next").hidden = isLast;
+  $("#btn-finish").hidden = !isLast;
+}
+
+function renderDots() {
+  const dotsEl = $("#question-dots");
+  dotsEl.innerHTML = "";
+
+  state.activeQuestions.forEach((_, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dot-btn";
+    if (state.answers[idx] !== null) btn.classList.add("answered");
+    if (idx === state.currentIndex) btn.classList.add("current");
+    btn.textContent = String(idx + 1);
+    btn.addEventListener("click", () => {
+      state.currentIndex = idx;
+      renderQuestion();
+      renderDots();
+    });
+    dotsEl.appendChild(btn);
+  });
+}
+
+function applyReviewFilter(filter) {
+  $$(".filter-btn").forEach((b) => b.classList.toggle("active", b.dataset.filter === filter));
+  $$("#review-list .review-item").forEach((card) => {
+    card.hidden = filter === "wrong" && card.classList.contains("correct");
+  });
+}
+
+function setExamLock(locked) {
+  state.examActive = locked;
+  document.body.classList.toggle("exam-locked", locked);
+  if (!locked) {
+    document.body.classList.remove("exam-blurred");
+    $("#cheat-overlay").hidden = true;
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+}
+
+function tryEnterFullscreen() {
+  const el = document.documentElement;
+  if (el.requestFullscreen && !document.fullscreenElement) {
+    state.ignoreCheatUntil = Date.now() + 900;
+    el.requestFullscreen().catch(() => {});
+  }
+}
+
+function showCheatWarning(reason) {
+  document.body.classList.add("exam-blurred");
+  $("#cheat-reason").textContent = reason;
+  $("#cheat-count-text").textContent =
+    `Peringatan: ${state.violations} / ${MAX_VIOLATIONS} (Jika mencapai ${MAX_VIOLATIONS}x, ujian otomatis selesai)`;
+  $("#cheat-overlay").hidden = false;
+}
+
+function recordViolation(reason) {
+  if (!state.examActive || state.suppressBlur) return;
+  const now = Date.now();
+  if (now < state.ignoreCheatUntil || now - state.lastViolationAt < 1200) return;
+
+  state.lastViolationAt = now;
+  state.violations += 1;
+
+  const vBadge = $("#q-violations");
+  if (vBadge) {
+    vBadge.textContent = `Peringatan ${state.violations}/${MAX_VIOLATIONS}`;
+    vBadge.classList.add("has-warn");
+  }
+
+  if (state.violations >= MAX_VIOLATIONS) {
+    finishExam(false, true);
+    return;
+  }
+
+  showCheatWarning(reason);
+}
+
+function finishExam(isTimeout = false, isCheatLimit = false) {
+  stopTimer();
+  setExamLock(false);
+
+  let correctCount = 0;
+  const letters = ["A", "B", "C", "D"];
+  const reviewEl = $("#review-list");
+  reviewEl.innerHTML = "";
+
+  state.activeQuestions.forEach((item, idx) => {
+    const userAns = state.answers[idx];
+    const isCorrect = userAns === item.answer;
+    if (isCorrect) correctCount += 1;
+
+    const div = document.createElement("div");
+    div.className = `review-item ${isCorrect ? "correct" : "wrong"}`;
+
+    const title = document.createElement("p");
+    title.innerHTML = `<strong>${idx + 1}. ${item.q}</strong>`;
+
+    const yours = document.createElement("p");
+    yours.textContent =
+      userAns === null
+        ? "Jawaban Anda: (Tidak dijawab)"
+        : `Jawaban Anda: ${letters[userAns]}. ${item.options[userAns]}`;
+
+    const right = document.createElement("p");
+    right.innerHTML = `Kunci Jawaban: <strong>${letters[item.answer]}. ${item.options[item.answer]}</strong>`;
+
+    const exp = document.createElement("p");
+    exp.className = "muted";
+    exp.textContent = `Pembahasan: ${item.explain}`;
+
+    div.append(title, yours, right, exp);
+    reviewEl.appendChild(div);
+  });
+
+  const total = state.activeQuestions.length;
+  const score = Math.round(correctCount * POINTS_PER_QUESTION);
+  const wrongCount = total - correctCount;
+  const usedSec = EXAM_DURATION_SECONDS - Math.max(0, state.secondsLeft);
+
+  const stamp = $("#result-status");
+  stamp.className = "stamp-badge";
+  if (isCheatLimit) {
+    stamp.textContent = "Dihentikan (Batas Peringatan)";
+    stamp.classList.add("retry");
+  } else if (isTimeout) {
+    stamp.textContent = "Waktu Habis";
+    stamp.classList.add(score >= 75 ? "pass" : "retry");
+  } else if (score >= 75) {
+    stamp.textContent = "Kompeten / Lulus";
+    stamp.classList.add("pass");
+  } else {
+    stamp.textContent = "Perlu Belajar Lagi";
+    stamp.classList.add("retry");
+  }
+
+  $("#result-score").textContent = String(score);
+  $("#result-title").textContent = `Nilai ${state.studentName}`;
+  $("#result-meta").textContent =
+    `${state.studentClass} • Peringatan keluar tab/layar: ${state.violations}x`;
+  $("#res-correct").textContent = String(correctCount);
+  $("#res-wrong").textContent = String(wrongCount);
+  $("#res-time").textContent = formatTime(usedSec);
+
+  saveExamResult({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    username: state.studentUsername,
+    name: state.studentName,
+    school: state.studentClass,
+    correct: correctCount,
+    total,
+    score,
+    violations: state.violations,
+    duration: formatTime(usedSec),
+    status: stamp.textContent,
+    finishedAt: new Date().toLocaleString("id-ID")
+  });
+
+  applyReviewFilter("all");
+  $("#exam-quiz").hidden = true;
+  $("#exam-result").hidden = false;
+  $("#copy-feedback").hidden = true;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// SHA-256 pure-JS agar verifikasi password Admin tetap jalan di HTTP/LAN maupun HTTPS
+function sha256Utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const bitLen = bytes.length * 8;
+  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(bytes);
+  buf[bytes.length] = 0x80;
+  const view = new DataView(buf.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  const rrot = (x, n) => (x >>> n) | (x << (32 - n));
+  const w = new Uint32Array(64);
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i += 1) w[i] = view.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rrot(w[i - 15], 7) ^ rrot(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rrot(w[i - 2], 17) ^ rrot(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i += 1) {
+      const S1 = rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+      const S0 = rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  return H.map((x) => x.toString(16).padStart(8, "0")).join("");
+}
+
+function verifyAdminPassword(acc, input) {
+  if (acc.passwordHash) return sha256Utf8(`doorenz-salt:${input}`) === acc.passwordHash;
+  return acc.password === input;
+}
+
+function readJsonStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJsonStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota/private mode restriction
+  }
+}
+
+function loadExamResults() {
+  return readJsonStorage(RESULTS_STORAGE_KEY, []);
+}
+
+function writeExamResults(list) {
+  writeJsonStorage(RESULTS_STORAGE_KEY, list);
+}
+
+function saveExamResult(entry) {
+  const list = loadExamResults();
+  list.unshift(entry);
+  writeExamResults(list);
+}
+
+function loadPklAccounts() {
+  return readJsonStorage(PKL_ACCOUNTS_STORAGE_KEY, DEFAULT_PKL_ACCOUNTS);
+}
+
+function writePklAccounts(list) {
+  writeJsonStorage(PKL_ACCOUNTS_STORAGE_KEY, list);
+}
+
+function renderPklAccounts() {
+  const list = loadPklAccounts();
+  const tbody = $("#admin-pkl-tbody");
+  tbody.innerHTML = "";
+  $("#admin-pkl-empty").hidden = list.length > 0;
+  $("#admin-pkl-wrap").hidden = list.length === 0;
+
+  list.forEach((acc, idx) => {
+    const tr = document.createElement("tr");
+    [String(idx + 1), acc.username, acc.password, acc.name, acc.school].forEach((val) => {
+      const td = document.createElement("td");
+      td.textContent = val;
+      tr.appendChild(td);
+    });
+
+    const tdAct = document.createElement("td");
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn-del-row";
+    delBtn.textContent = "Hapus";
+    delBtn.addEventListener("click", () => {
+      const updated = loadPklAccounts().filter((item) => item.username.toLowerCase() !== acc.username.toLowerCase());
+      writePklAccounts(updated);
+      renderPklAccounts();
+    });
+    tdAct.appendChild(delBtn);
+    tr.appendChild(tdAct);
+    tbody.appendChild(tr);
+  });
+}
+
+function renderAdminPanel() {
+  const list = loadExamResults();
+  const total = list.length;
+  const avg = total ? Math.round(list.reduce((s, r) => s + Number(r.score || 0), 0) / total) : 0;
+  const passCount = list.filter((r) => Number(r.score || 0) >= 75).length;
+
+  $("#adm-total").textContent = String(total);
+  $("#adm-avg").textContent = String(avg);
+  $("#adm-pass").textContent = String(passCount);
+
+  const tbody = $("#admin-tbody");
+  tbody.innerHTML = "";
+  $("#admin-empty").hidden = total > 0;
+  $("#admin-table-wrap").hidden = total === 0;
+
+  list.forEach((row, idx) => {
+    const tr = document.createElement("tr");
+    const cells = [
+      String(idx + 1),
+      `${row.name} (${row.username})`,
+      row.school,
+      row.finishedAt || "-",
+      `${row.correct}/${row.total}`,
+      `${row.violations}x`,
+      String(row.score)
+    ];
+
+    cells.forEach((val, colIdx) => {
+      const td = document.createElement("td");
+      if (colIdx === 6) td.className = "score-cell";
+      td.textContent = val;
+      tr.appendChild(td);
+    });
+
+    const tdStatus = document.createElement("td");
+    const chip = document.createElement("span");
+    const isPass = Number(row.score || 0) >= 75;
+    chip.className = `status-chip ${isPass ? "pass" : "retry"}`;
+    chip.textContent = row.status || (isPass ? "Kompeten" : "Perlu Belajar");
+    tdStatus.appendChild(chip);
+    tr.appendChild(tdStatus);
+
+    const tdAct = document.createElement("td");
+    tdAct.className = "no-print";
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn-del-row";
+    delBtn.textContent = "Hapus";
+    delBtn.addEventListener("click", () => {
+      const updated = loadExamResults().filter((item) => item.id !== row.id);
+      writeExamResults(updated);
+      renderAdminPanel();
+    });
+    tdAct.appendChild(delBtn);
+    tr.appendChild(tdAct);
+
+    tbody.appendChild(tr);
+  });
+}
+
+function openAdminPanel() {
+  setExamLock(false);
+  renderAdminPanel();
+  renderPklAccounts();
+  $("#admin-pkl-msg").hidden = true;
+  $("#exam-start").hidden = true;
+  $("#exam-quiz").hidden = true;
+  $("#exam-result").hidden = true;
+  $("#admin-panel").hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetExam() {
+  stopTimer();
+  setExamLock(false);
+  state.activeQuestions = [];
+  state.currentIndex = 0;
+  state.answers = [];
+  state.secondsLeft = EXAM_DURATION_SECONDS;
+  state.violations = 0;
+
+  $("#exam-result").hidden = true;
+  $("#exam-quiz").hidden = true;
+  $("#admin-panel").hidden = true;
+  $("#exam-start").hidden = false;
+  $("#login-password").value = "";
+  $("#login-error").hidden = true;
+}
+
+// Navigation & Accordion Controls
+$$(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+$$("[data-jump]").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.jump));
+});
+
+$("#btn-expand-all").addEventListener("click", () => {
+  $$("#kisi-accordion details").forEach((d) => { d.open = true; });
+});
+
+$("#btn-collapse-all").addEventListener("click", () => {
+  $$("#kisi-accordion details").forEach((d) => { d.open = false; });
+});
+
+// Quiz Events (Login-only, tanpa pendaftaran mandiri)
+$("#start-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const username = $("#login-username").value.trim().toLowerCase();
+  const password = $("#login-password").value;
+  const errEl = $("#login-error");
+
+  const adminAcc = ADMIN_ACCOUNTS.find(
+    (acc) => acc.username.toLowerCase() === username && verifyAdminPassword(acc, password)
+  );
+  if (adminAcc) {
+    errEl.hidden = true;
+    $("#login-password").value = "";
+    openAdminPanel();
+    return;
+  }
+
+  const account = loadPklAccounts().find(
+    (acc) => acc.username.toLowerCase() === username && acc.password === password
+  );
+
+  if (!account) {
+    errEl.textContent = "Username atau password salah. Hubungi pembimbing untuk mendapatkan akun.";
+    errEl.hidden = false;
+    return;
+  }
+
+  errEl.hidden = true;
+  state.studentUsername = account.username;
+  state.studentName = account.name;
+  state.studentClass = account.school;
+  $("#login-password").value = "";
+
+  state.activeQuestions = buildRandomExamQuestions();
+  state.currentIndex = 0;
+  state.answers = Array(state.activeQuestions.length).fill(null);
+  state.secondsLeft = EXAM_DURATION_SECONDS;
+  state.violations = 0;
+  state.lastViolationAt = 0;
+
+  $("#exam-start").hidden = true;
+  $("#exam-result").hidden = true;
+  $("#admin-panel").hidden = true;
+  $("#exam-quiz").hidden = false;
+
+  setExamLock(true);
+  tryEnterFullscreen();
+  renderQuestion();
+  renderDots();
+  startTimer();
+});
+
+$("#admin-add-pkl-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const username = $("#new-pkl-user").value.trim().toLowerCase().replace(/\s+/g, "");
+  const password = $("#new-pkl-pass").value;
+  const name = $("#new-pkl-name").value.trim();
+  const school = $("#new-pkl-school").value.trim();
+  const msgEl = $("#admin-pkl-msg");
+
+  if (!username || !password || !name || !school) return;
+
+  const isReserved = ADMIN_ACCOUNTS.some((a) => a.username.toLowerCase() === username);
+  const existing = loadPklAccounts();
+  const isDuplicate = existing.some((a) => a.username.toLowerCase() === username);
+
+  if (isReserved || isDuplicate) {
+    msgEl.className = "admin-pkl-msg err";
+    msgEl.textContent = `Username "${username}" sudah terpakai. Gunakan username lain.`;
+    msgEl.hidden = false;
+    return;
+  }
+
+  existing.push({ username, password, name, school });
+  writePklAccounts(existing);
+  renderPklAccounts();
+  $("#admin-add-pkl-form").reset();
+  msgEl.className = "admin-pkl-msg ok";
+  msgEl.textContent = `Akun anak PKL "${name}" (${username}) berhasil ditambahkan.`;
+  msgEl.hidden = false;
+});
+
+$("#btn-admin-print").addEventListener("click", () => {
+  $("#print-date").textContent = `Dicetak pada: ${new Date().toLocaleString("id-ID")}`;
+  window.print();
+});
+
+$("#btn-admin-clear").addEventListener("click", () => {
+  if (loadExamResults().length === 0) return;
+  if (window.confirm("Hapus seluruh data nilai ujian di browser perangkat ini?")) {
+    writeExamResults([]);
+    renderAdminPanel();
+  }
+});
+
+$("#btn-admin-logout").addEventListener("click", resetExam);
+
+$("#btn-prev").addEventListener("click", () => {
+  if (state.currentIndex > 0) {
+    state.currentIndex -= 1;
+    renderQuestion();
+    renderDots();
+  }
+});
+
+$("#btn-next").addEventListener("click", () => {
+  if (state.currentIndex < state.activeQuestions.length - 1) {
+    state.currentIndex += 1;
+    renderQuestion();
+    renderDots();
+  }
+});
+
+$("#btn-finish").addEventListener("click", () => {
+  const unanswered = state.answers.filter((v) => v === null).length;
+  if (unanswered > 0) {
+    state.suppressBlur = true;
+    const ok = window.confirm(
+      `Masih ada ${unanswered} soal yang belum dijawab. Tetap selesaikan ujian sekarang?`
+    );
+    state.suppressBlur = false;
+    state.ignoreCheatUntil = Date.now() + 400;
+    if (!ok) return;
+  }
+  finishExam(false, false);
+});
+
+$("#btn-resume-exam").addEventListener("click", () => {
+  $("#cheat-overlay").hidden = true;
+  document.body.classList.remove("exam-blurred");
+  tryEnterFullscreen();
+});
+
+// Anti-Cheat Browser Guards (Active only during exam)
+document.addEventListener("visibilitychange", () => {
+  if (state.examActive && document.hidden) {
+    recordViolation("Terdeteksi berpindah tab atau meminimalkan browser.");
+  }
+});
+
+window.addEventListener("blur", () => {
+  if (state.examActive && !state.suppressBlur) {
+    recordViolation("Terdeteksi membuka aplikasi atau jendela lain.");
+  }
+});
+
+document.addEventListener("fullscreenchange", () => {
+  if (state.examActive && !document.fullscreenElement) {
+    recordViolation("Terdeteksi keluar dari mode layar penuh.");
+  }
+});
+
+["copy", "cut", "contextmenu", "selectstart", "dragstart"].forEach((evt) => {
+  document.addEventListener(evt, (e) => {
+    if (state.examActive) e.preventDefault();
+  });
+});
+
+document.addEventListener("keydown", (e) => {
+  if (!state.examActive) return;
+
+  if (e.key === "PrintScreen") {
+    e.preventDefault();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText("").catch(() => {});
+    }
+    recordViolation("Percobaan tangkapan layar (PrintScreen) tidak diizinkan.");
+    return;
+  }
+
+  const key = e.key.toLowerCase();
+  const blockedCombo =
+    e.key === "F12" ||
+    ((e.ctrlKey || e.metaKey) && ["c", "x", "a", "u", "s", "p"].includes(key)) ||
+    ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c", "s"].includes(key));
+
+  if (blockedCombo) {
+    e.preventDefault();
+  }
+});
+
+$("#btn-retry").addEventListener("click", resetExam);
+
+$$(".filter-btn").forEach((btn) => {
+  btn.addEventListener("click", () => applyReviewFilter(btn.dataset.filter));
+});
+
+$("#btn-copy-wa").addEventListener("click", async () => {
+  const score = $("#result-score").textContent;
+  const correct = $("#res-correct").textContent;
+  const duration = $("#res-time").textContent;
+  const total = state.activeQuestions.length;
+  const text =
+    `*HASIL UJIAN PKL - DOOREN'Z PERCETAKAN SAMARINDA*\n` +
+    `Nama: ${state.studentName} (${state.studentUsername})\n` +
+    `Kelas/Sekolah: ${state.studentClass}\n` +
+    `Benar: ${correct} / ${total} soal (${duration})\n` +
+    `Peringatan Keluar Tab/Layar: ${state.violations}x\n` +
+    `Skor Akhir: *${score} / 100*`;
+
+  try {
+    await navigator.clipboard.writeText(text);
+    $("#copy-feedback").hidden = false;
+  } catch {
+    window.prompt("Salin teks hasil ujian di bawah ini:", text);
+  }
+});
