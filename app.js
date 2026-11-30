@@ -542,6 +542,7 @@ const MAX_VIOLATIONS = 3;
 const POINTS_PER_QUESTION = 100 / EXAM_QUESTION_COUNT;
 
 const state = {
+  activeAttemptId: "",
   studentUsername: "",
   studentName: "",
   studentClass: "",
@@ -831,7 +832,7 @@ function finishExam(isTimeout = false, isCheatLimit = false) {
   $("#res-time").textContent = formatTime(usedSec);
 
   saveExamResult({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: state.activeAttemptId || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     username: state.studentUsername,
     name: state.studentName,
     school: state.studentClass,
@@ -933,8 +934,18 @@ function writeExamResults(list) {
 
 function saveExamResult(entry) {
   const list = loadExamResults();
-  list.unshift(entry);
+  const existingIdx = list.findIndex((item) => item.id === entry.id);
+  if (existingIdx >= 0) {
+    list[existingIdx] = entry;
+  } else {
+    list.unshift(entry);
+  }
   writeExamResults(list);
+}
+
+function hasAttemptedExam(username) {
+  const target = username.trim().toLowerCase();
+  return loadExamResults().some((r) => (r.username || "").toLowerCase() === target);
 }
 
 function loadPklAccounts() {
@@ -1051,6 +1062,7 @@ function openAdminPanel() {
 function resetExam() {
   stopTimer();
   setExamLock(false);
+  state.activeAttemptId = "";
   state.activeQuestions = [];
   state.currentIndex = 0;
   state.answers = [];
@@ -1109,7 +1121,14 @@ $("#start-form").addEventListener("submit", (e) => {
     return;
   }
 
+  if (hasAttemptedExam(account.username)) {
+    errEl.textContent = `Akun "${account.username}" sudah pernah mengikuti ujian (batas ujian hanya 1x). Hubungi Admin jika perlu reset.`;
+    errEl.hidden = false;
+    return;
+  }
+
   errEl.hidden = true;
+  state.activeAttemptId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   state.studentUsername = account.username;
   state.studentName = account.name;
   state.studentClass = account.school;
@@ -1121,6 +1140,20 @@ $("#start-form").addEventListener("submit", (e) => {
   state.secondsLeft = EXAM_DURATION_SECONDS;
   state.violations = 0;
   state.lastViolationAt = 0;
+
+  saveExamResult({
+    id: state.activeAttemptId,
+    username: state.studentUsername,
+    name: state.studentName,
+    school: state.studentClass,
+    correct: 0,
+    total: state.activeQuestions.length,
+    score: 0,
+    violations: 0,
+    duration: "00:00",
+    status: "Sedang / Terputus",
+    finishedAt: new Date().toLocaleString("id-ID")
+  });
 
   $("#exam-start").hidden = true;
   $("#exam-result").hidden = true;
