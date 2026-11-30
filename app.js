@@ -741,6 +741,7 @@ function showCheatWarning(reason) {
   $("#cheat-count-text").textContent =
     `Peringatan: ${state.violations} / ${MAX_VIOLATIONS} (Jika mencapai ${MAX_VIOLATIONS}x, ujian otomatis selesai)`;
   $("#cheat-overlay").hidden = false;
+  $("#btn-resume-exam").focus();
 }
 
 function recordViolation(reason) {
@@ -783,7 +784,9 @@ function finishExam(isTimeout = false, isCheatLimit = false) {
     div.className = `review-item ${isCorrect ? "correct" : "wrong"}`;
 
     const title = document.createElement("p");
-    title.innerHTML = `<strong>${idx + 1}. ${item.q}</strong>`;
+    const titleStrong = document.createElement("strong");
+    titleStrong.textContent = `${idx + 1}. ${item.q}`;
+    title.appendChild(titleStrong);
 
     const yours = document.createElement("p");
     yours.textContent =
@@ -792,7 +795,10 @@ function finishExam(isTimeout = false, isCheatLimit = false) {
         : `Jawaban Anda: ${letters[userAns]}. ${item.options[userAns]}`;
 
     const right = document.createElement("p");
-    right.innerHTML = `Kunci Jawaban: <strong>${letters[item.answer]}. ${item.options[item.answer]}</strong>`;
+    right.append("Kunci Jawaban: ");
+    const rightStrong = document.createElement("strong");
+    rightStrong.textContent = `${letters[item.answer]}. ${item.options[item.answer]}`;
+    right.appendChild(rightStrong);
 
     const exp = document.createElement("p");
     exp.className = "muted";
@@ -1175,7 +1181,12 @@ $("#admin-add-pkl-form").addEventListener("submit", (e) => {
   const school = $("#new-pkl-school").value.trim();
   const msgEl = $("#admin-pkl-msg");
 
-  if (!username || !password || !name || !school) return;
+  if (!username || !password || !name || !school) {
+    msgEl.className = "admin-pkl-msg err";
+    msgEl.textContent = "Semua kolom (username, password, nama, kelas/sekolah) wajib diisi.";
+    msgEl.hidden = false;
+    return;
+  }
 
   const isReserved = ADMIN_ACCOUNTS.some((a) => a.username.toLowerCase() === username);
   const existing = loadPklAccounts();
