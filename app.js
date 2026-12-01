@@ -15,19 +15,29 @@ const DEFAULT_PKL_ACCOUNTS = [
 const RESULTS_STORAGE_KEY = "doorenz_pkl_results_v1";
 const PKL_ACCOUNTS_STORAGE_KEY = "doorenz_pkl_accounts_v1";
 
-// Ikon SVG alat (Toolbox) CorelDRAW untuk Kisi-Kisi & Soal Bergambar
+// 18 Ikon SVG Resmi Toolbox CorelDRAW Graphics Suite 2022
 const COREL_ICONS = {
-  pick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l13 9-6 1.5L9.5 19z" fill="currentColor" fill-opacity="0.14"/></svg>',
-  shape: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4l5 12 2.2-3.5L16 11z" fill="currentColor" fill-opacity="0.14"/><path d="M12 18c2-4 5-6 8-6"/><rect x="17" y="10" width="4" height="4" fill="#fff"/></svg>',
-  crop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>',
-  zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg>',
-  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="10.5" cy="10.5" r="1.5" fill="currentColor"/></svg>',
-  shapes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="11" height="11" rx="1.5"/><circle cx="15" cy="15" r="5.5" fill="#fff"/></svg>',
-  text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L12 4l7 15"/><path d="M7.5 14h9"/></svg>',
-  fill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 13l7-7 7 7-7 7-7-7z" fill="currentColor" fill-opacity="0.14"/><path d="M19 16s2 2.2 2 3.5a2 2 0 1 1-4 0c0-1.3 2-3.5 2-3.5z" fill="currentColor"/></svg>'
+  pick: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><g><polygon class="svgFillBaseColor" fill-rule="nonzero" points="1500,0 3748,2785 2945,3125 3535,4554 2943,4797 2355,3375 1504,3736 "/><path class="svgFillBaseColor" fill-rule="nonzero" d="M1500 0l2248 2785 -803 340 590 1429 -592 243 -588 -1422 -851 361 -4 -3736zm1766 2665l-1466 -1817 2 2437 437 -185 278 -118 115 279 473 1146 39 -16 -476 -1152 -113 -273 274 -116 437 -185z"/></g></g></svg>',
+  shape: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><polygon class="svgFillBaseColor" fill-rule="nonzero" points="2700,2700 4796,3744 3756,4793 "/><path class="svgFillBaseColor" fill-rule="nonzero" d="M921 1200c29,-130 65,-269 103,-396 48,-161 220,-625 289,-798l278 112c-65,161 -234,616 -280,771 -36,119 -64,212 -89,311l578 0 0 1200 -594 0c86,1207 874,2204 875,2206l-236 183c-2,-2 -849,-1085 -939,-2389l-306 0 0 -1200 321 0zm579 300l-600 0 0 600 600 0 0 -600z"/></g></svg>',
+  crop: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M1800 2100l0 900 3000 0 0 600 -1200 0 0 1200 -600 0 0 -1200 -1500 0 -300 0 0 -300 0 -1200 600 0zm-600 -900l0 -1200 600 0 0 1200 1500 0 300 0 0 300 0 1200 -600 0 0 -900 -3000 0 0 -600 1200 0z"/></g></svg>',
+  vsd: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><g><g><path class="svgFillAccent1" d="M391 0c60,0 109,49 109,109 0,61 -49,110 -109,110 -61,0 -110,-49 -110,-110 0,-60 49,-109 110,-109zm-78 94l156 0 0 31 -156 0 0 -31z"/></g><path class="svgFillBaseColor" fill-rule="nonzero" d="M187 500l0 -219 -62 0 0 219 -31 0 0 -219 -63 0 0 219 -31 0 0 -281 0 -6 5 -5 187 -182 27 -26 0 37 0 463 -32 0zm0 -386l0 -40 -156 152 0 24 20 0 136 -136z"/></g></svg>',
+  eraser: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M1405 4500l2005 0 0 1c23,-1 45,-6 66,-14 25,-10 47,-25 67,-45 20,-19 34,-42 44,-66 12,-30 11,-46 13,-76l0 -1600 -2400 0 0 1599c0,26 5,51 14,76 10,24 25,46 45,66 19,19 42,35 66,44 26,10 53,15 80,15zm1895 -4500c75,-3 186,1 256,26 70,24 135,64 189,118 51,51 90,113 115,181 23,62 43,129 40,196l0 3776c0,66 -11,131 -35,191 -25,62 -62,118 -110,166 -48,48 -105,85 -167,110 -56,23 -116,35 -178,36l-1910 0 -96 -1c-66,0 -130,-12 -190,-36 -62,-25 -120,-62 -168,-110 -47,-48 -84,-104 -109,-166 -24,-59 -36,-122 -36,-188l-1 0 0 -3399 791 -900 1609 0z"/></g></svg>',
+  zoom: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M1949 1c1077,0 1950,873 1950,1950 0,427 -138,822 -371,1143l1272 1284 -424 422 -1269 -1281c-324,239 -724,381 -1158,381 -1076,0 -1949,-873 -1949,-1949 0,-1077 873,-1950 1949,-1950zm1167 783c-299,-298 -711,-483 -1167,-483 -455,0 -868,185 -1166,483 -298,299 -483,711 -483,1167 0,455 185,868 483,1166 298,298 711,483 1166,483 456,0 868,-185 1167,-483 298,-298 483,-711 483,-1166 0,-456 -185,-868 -483,-1167z"/></g></svg>',
+  pen: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M2549 0l975 2610 -606 690 82 0 0 1500 -1500 0 0 -1500 79 0 -605 -690 975 -2610 151 0 300 0 149 0zm-449 449l-784 2098 617 703 631 0 617 -703 -781 -2091 0 1684c89,52 149,149 149,260 0,165 -134,299 -299,299 -166,0 -300,-134 -300,-299 0,-111 60,-208 150,-260l0 -1691zm600 3151l-900 0 0 900 900 0 0 -900z"/></g></svg>',
+  bezier: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M150 3900l550 0 -6 -6 1100 -1100 6 6 0 -1000 1000 0 -6 -6 1106 -1106 0 -538 0 -150 150 0 600 0 150 0 0 150 0 600 0 150 -150 0 -538 0 -1106 1106 -6 -6 0 1000 -1000 0 6 6 -1100 1100 -6 -6 0 550 0 150 -150 0 -600 0 -150 0 0 -150 0 -600 0 -150 150 0zm2550 -1800l-600 0 0 600 600 0 0 -600z"/></g></svg>',
+  rectangle: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M0 0l4800 0 0 4800 -4800 0 0 -4800zm4500 300l-4200 0 0 4200 4200 0 0 -4200z"/></g></svg>',
+  ellipse: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M2400 0c1325,0 2400,1075 2400,2400 0,1325 -1075,2400 -2400,2400 -1325,0 -2400,-1075 -2400,-2400 0,-1325 1075,-2400 2400,-2400zm1485 915c-380,-380 -905,-615 -1485,-615 -580,0 -1105,235 -1485,615 -380,380 -615,905 -615,1485 0,580 235,1105 615,1485 380,380 905,615 1485,615 580,0 1105,-235 1485,-615 380,-380 615,-905 615,-1485 0,-580 -235,-1105 -615,-1485z"/></g></svg>',
+  polygon: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M0 2400l600 -1200 600 -1200 1200 0 1200 0 600 1200 600 1200 -600 1200 -600 1200 -1200 0 -1200 0 -600 -1200 -600 -1200zm867 -1066l-533 1066 533 1066 517 1034 1016 0 1016 0 517 -1034 533 -1066 -533 -1066 -517 -1034 -1016 0 -1016 0 -517 1034z"/></g></svg>',
+  text: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M3300 2700l-900 -2100 -900 2100 1800 0zm-3300 2100l2100 -4800 600 0 2100 4800 -600 0 -600 -1500 -2400 0 -600 1500 -600 0z"/></g></svg>',
+  contour: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M0 0l4800 0 0 4800 -4800 0 0 -4800zm4500 300l-4200 0 0 4200 4200 0 0 -4200z"/><path class="svgFillBaseColor" fill-rule="nonzero" d="M600 600l3600 0 0 3600 -3600 0 0 -3600zm3300 300l-3000 0 0 3000 3000 0 0 -3000z"/><path class="svgFillBaseColor" fill-rule="nonzero" d="M1200 1200l2400 0 0 2400 -2400 0 0 -2400zm2100 300l-1800 0 0 1800 1800 0 0 -1800z"/></g></svg>',
+  shadow: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><g><polygon class="svgFillBaseColor" fill-rule="nonzero" points="453,125 484,125 500,125 500,141 500,484 500,500 484,500 141,500 125,500 125,484 125,453 125,437 141,437 437,437 437,141 437,125 "/><path class="svgFillBaseColor" fill-rule="nonzero" d="M16 0l375 0 15 0 0 16 0 375 0 15 -15 0 -375 0 -16 0 0 -15 0 -375 0 -16 16 0zm359 31l-344 0 0 344 344 0 0 -344z"/></g></svg>',
+  transparency: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M0 0l4800 0c0,1600 0,3200 0,4800 -1600,0 -3200,0 -4800,0l0 -4800zm3900 3900l600 0 0 -900 -600 0 0 900 -900 0 0 -900 -900 0 0 900 -900 0 0 -900 -900 0 0 900 900 0 0 600 900 0 0 -600 900 0 0 600 900 0 0 -600zm0 -1800l600 0 0 -900 -600 0 0 900 -900 0 0 -900 -900 0 0 900 -900 0 0 -900 -900 0 0 900 900 0 0 900 900 0 0 -900 900 0 0 900 900 0 0 -900zm0 -1800c0,0 -2700,0 -2700,0l0 900 900 0 0 -900 900 0 0 900 900 0 0 -900z"/></g></svg>',
+  eyedropper: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillAccent2" d="M0 4800l550 0 1177 -1119 -577 -531 -1150 1050c0,0 0,650 0,600z"/><path class="svgFillBaseColor" fill-rule="nonzero" d="M3119 371l120 119 370 -370c80,-80 185,-120 291,-120 105,0 211,40 291,120l478 478c80,81 121,186 121,292 0,105 -41,211 -121,291l-370 370 93 93 99 99 -92 105 -177 204 -106 121 -113 -113 -276 -276 -2915 2928 -88 88 -124 0 -300 0 -300 0 0 -300 0 -300 0 -124 88 -88 2914 -2929 -272 -272 -99 -99 92 -105 177 -204 106 -121 113 113zm395 1200l-300 -299 -2914 2928 0 300 300 0 2914 -2929z"/></g></svg>',
+  fill: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><polygon class="svgFillAccent1" points="3300,2700 2300,3731 1200,2700 "/><path class="svgFillBaseColor" fill-rule="nonzero" d="M2354 0l2446 2446 -638 639 -88 -89 -1655 1655 -120 120 -120 -120 -2030 -2030 -120 -120 120 -120 1655 -1654 -89 -89 639 -638zm1480 2757l-1791 -1791 -1535 1535 1791 1791 1535 -1535z"/><polygon class="svgFillAccent1" points="4800,4800 3600,4800 4800,2700 "/></g></svg>',
+  smartfill: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M3650 2092l-1208 1208 -1582 -1581 1209 -1208 -37 -37 464 -464 1704 1704 -464 464 -86 -86zm-232 -232l-1117 -1117 -976 976 1117 1117 976 -976z"/><path class="svgFillAccent2" d="M2989 1799l-528 601 -600 -600 1128 -1zm1211 301l0 1200c0,0 -488,-37 -366,-484 82,-244 325,-716 366,-716z"/><polygon class="svgFillAccent2" points="2400,3896 4500,3896 4500,4500 2400,4500 "/><path class="svgFillBaseColor" fill-rule="nonzero" d="M150 3600l4500 0 150 0 0 150 0 900 0 150 -150 0 -4500 0 -150 0 0 -150 0 -900 0 -150 150 0zm4350 300l-4200 0 0 600 4200 0 0 -600z"/></g></svg>'
 };
 
-// Bank soal lengkap PKL: Dooren'z Percetakan Samarinda (50 soal unik -> diacak 25 soal tiap ujian)
+// Bank soal lengkap PKL: Dooren'z Percetakan Samarinda (54 soal unik -> diacak 25 soal tiap ujian)
 const QUESTION_BANK = [
   // 1-4: Profil Dooren'z & Layanan
   {
@@ -649,6 +659,57 @@ const QUESTION_BANK = [
     ],
     answer: 0,
     explain: "PowerClip Inside menempatkan gambar atau objek ke dalam wadah (container) berbentuk khusus dan tetap bisa diedit sewaktu-waktu."
+  },
+  {
+    topic: "CorelDRAW & Ikon",
+    iconKey: "contour",
+    q: "Perhatikan ikon Contour Tool CorelDRAW 2022 di atas. Di percetakan stiker dan kemasan, tool ini sangat berguna untuk...",
+    options: [
+      "Membuat garis batas konsentris (misal garis offset luar stiker untuk potong die-cut)",
+      "Menghapus seluruh warna di dokumen",
+      "Mengukur berat kertas dalam satuan gram",
+      "Mengubah file JPG menjadi dokumen teks"
+    ],
+    answer: 0,
+    explain: "Contour Tool menghasilkan garis paralel ke dalam atau ke luar objek secara presisi, cocok untuk garis potong stiker atau border teks."
+  },
+  {
+    topic: "CorelDRAW & Ikon",
+    iconKey: "vsd",
+    q: "Perhatikan ikon Virtual Segment Delete di atas. Fungsi alat pada toolbox CorelDRAW 2022 ini adalah...",
+    options: [
+      "Menghapus segmen garis yang saling berpotongan secara cepat",
+      "Menggandakan halaman kerja sebanyak 5 kali",
+      "Mengisi warna gradasi pelangi pada teks",
+      "Menampilkan pratinjau cetak layar penuh"
+    ],
+    answer: 0,
+    explain: "Virtual Segment Delete menghapus bagian garis di antara dua titik perpotongan tanpa merusak sisa bentuk lainnya."
+  },
+  {
+    topic: "CorelDRAW & Ikon",
+    iconKey: "eyedropper",
+    q: "Perhatikan ikon Color Eyedropper di atas. Fungsi utama ikon pipet pada CorelDRAW 2022 tersebut adalah...",
+    options: [
+      "Mengambil sampel warna persis dari objek atau foto referensi agar bisa diterapkan ke objek lain",
+      "Memotong sudut kertas secara otomatis",
+      "Membuat efek bayangan jatuh di belakang judul",
+      "Mengunci posisi objek agar tidak bergeser"
+    ],
+    answer: 0,
+    explain: "Color Eyedropper mengambil kode warna (CMYK/RGB) tepat dari gambar atau objek lain supaya warna desain seragam."
+  },
+  {
+    topic: "CorelDRAW",
+    q: "Pada CorelDRAW 2022, shortcut huruf 'P', tombol 'F12', dan tombol 'F4' berturut-turut berfungsi untuk...",
+    options: [
+      "Memusatkan objek ke tengah halaman (Center to Page), membuka dialog Outline Pen, dan Zoom All Objects",
+      "Mencetak dokumen, menutup aplikasi, dan menghapus halaman",
+      "Membuat lingkaran, membuat kotak, dan mengetik teks",
+      "Mengelompokkan objek, memutar objek, dan menyalin warna"
+    ],
+    answer: 0,
+    explain: "Shortcut P memusatkan objek ke tengah kertas, F12 membuka pengaturan garis tepi (Outline Pen), dan F4 menampilkan seluruh objek."
   }
 ];
 

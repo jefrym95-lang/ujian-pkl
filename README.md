@@ -7,7 +7,7 @@ Aplikasi web statis ringan (**HTML + CSS + Vanilla JavaScript**, tanpa SQL dan t
 2. **Bacaan & Kisi-Kisi Lengkap:** 6 bagian materi detail (K3, unsur & prinsip desain, tipografi, manajemen & psikologi warna, software & format file, serta pra-cetak, jenis kertas, teknik cetak, dan finishing).
 3. **Ujian PKL Login-Only & Soal Acak:**
    - Peserta masuk memakai **Username & Password** (tanpa pendaftaran mandiri), batas ujian **1x per akun**.
-   - Setiap ujian mengambil **25 soal unik acak** dari **50 bank soal** (termasuk materi & ikon CorelDRAW) sekaligus mengacak posisi pilihan `A/B/C/D`.
+   - Setiap ujian mengambil **25 soal unik acak** dari **54 bank soal** (termasuk 18 ikon & shortcut CorelDRAW 2022) sekaligus mengacak posisi pilihan `A/B/C/D`.
    - Dilengkapi proteksi anti-curang browser (kunci tab materi, deteksi pindah tab/aplikasi maks 3x, blokir salin teks) serta tombol **Salin Hasil untuk WhatsApp**.
 4. **Panel Admin (Rekap Nilai, Print & Kelola Anak PKL):**
    - Login Admin (`username: admin`) menggunakan verifikasi hash SHA-256 pada `app.js`.
