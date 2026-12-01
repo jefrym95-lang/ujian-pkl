@@ -15,7 +15,19 @@ const DEFAULT_PKL_ACCOUNTS = [
 const RESULTS_STORAGE_KEY = "doorenz_pkl_results_v1";
 const PKL_ACCOUNTS_STORAGE_KEY = "doorenz_pkl_accounts_v1";
 
-// Bank soal lengkap PKL: Dooren'z Percetakan Samarinda (42 soal unik -> diacak 20 soal tiap ujian)
+// Ikon SVG alat (Toolbox) CorelDRAW untuk Kisi-Kisi & Soal Bergambar
+const COREL_ICONS = {
+  pick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l13 9-6 1.5L9.5 19z" fill="currentColor" fill-opacity="0.14"/></svg>',
+  shape: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4l5 12 2.2-3.5L16 11z" fill="currentColor" fill-opacity="0.14"/><path d="M12 18c2-4 5-6 8-6"/><rect x="17" y="10" width="4" height="4" fill="#fff"/></svg>',
+  crop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>',
+  zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="10.5" cy="10.5" r="1.5" fill="currentColor"/></svg>',
+  shapes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="11" height="11" rx="1.5"/><circle cx="15" cy="15" r="5.5" fill="#fff"/></svg>',
+  text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L12 4l7 15"/><path d="M7.5 14h9"/></svg>',
+  fill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 13l7-7 7 7-7 7-7-7z" fill="currentColor" fill-opacity="0.14"/><path d="M19 16s2 2.2 2 3.5a2 2 0 1 1-4 0c0-1.3 2-3.5 2-3.5z" fill="currentColor"/></svg>'
+};
+
+// Bank soal lengkap PKL: Dooren'z Percetakan Samarinda (50 soal unik -> diacak 25 soal tiap ujian)
 const QUESTION_BANK = [
   // 1-4: Profil Dooren'z & Layanan
   {
@@ -533,11 +545,115 @@ const QUESTION_BANK = [
     ],
     answer: 0,
     explain: "Creasing menekan alur lipatan sebelum dus dilipat oleh tim finishing/helper sehingga sudut lipatan rapi dan tidak retak."
+  },
+
+  // 43-50: CorelDRAW & Ikon Tool CorelDRAW
+  {
+    topic: "CorelDRAW & Ikon",
+    iconKey: "pick",
+    q: "Perhatikan ikon tool CorelDRAW di atas (Pick Tool). Fungsi utama ikon panah tersebut adalah...",
+    options: [
+      "Memilih, menggeser, memutar, dan mengubah ukuran objek",
+      "Memberi warna gradasi otomatis pada latar belakang",
+      "Menghapus seluruh halaman kerja secara permanen",
+      "Mengubah resolusi foto bitmap menjadi 300 DPI"
+    ],
+    answer: 0,
+    explain: "Pick Tool adalah alat dasar CorelDRAW untuk menyeleksi, memindah, memutar, dan mengatur skala objek."
+  },
+  {
+    topic: "CorelDRAW & Ikon",
+    iconKey: "shape",
+    q: "Perhatikan ikon Shape Tool (shortcut F10) di atas. Pada pembuatan desain kemasan dan logo di CorelDRAW, alat ini digunakan untuk...",
+    options: [
+      "Mengedit titik node/kurva dan melengkungkan sudut objek",
+      "Mencetak dokumen langsung ke mesin offset",
+      "Mengetik paragraf berita panjang",
+      "Menggabungkan dua file PDF yang berbeda"
+    ],
+    answer: 0,
+    explain: "Shape Tool (F10) berfungsi memodifikasi titik node kurva serta mengatur kelengkungan sudut kotak atau jarak karakter teks."
+  },
+  {
+    topic: "CorelDRAW & Ikon",
+    iconKey: "pen",
+    q: "Perhatikan ikon Pen / Bézier Tool di atas. Di lingkungan percetakan, tool berujung pena ini paling sering dipakai desainer untuk...",
+    options: [
+      "Menggambar garis dan kurva presisi saat tracing logo atau membuat pola potong (die-cut)",
+      "Menghitung harga pokok produksi pesanan",
+      "Menyetel suhu rol mesin laminating",
+      "Mengubah warna CMYK menjadi RGB"
+    ],
+    answer: 0,
+    explain: "Pen / Bézier Tool membuat garis lurus maupun kurva Bézier secara presisi, sangat berguna untuk tracing ulang logo buram dan membuat garis potong die-cut."
+  },
+  {
+    topic: "CorelDRAW & Ikon",
+    iconKey: "text",
+    q: "Perhatikan ikon huruf 'A' (Text Tool / F8) pada toolbox CorelDRAW di atas. Fungsi ikon tersebut adalah...",
+    options: [
+      "Mengetik teks Artistic untuk judul/label maupun teks Paragraph untuk uraian brosur",
+      "Memotong bagian gambar yang tidak terpakai",
+      "Memperbesar tampilan zoom layar kerja",
+      "Mengunci seluruh layer agar tidak bisa diklik"
+    ],
+    answer: 0,
+    explain: "Text Tool (F8) dipakai untuk membuat tulisan Artistic (klik sekali, cocok untuk judul/logo) atau Paragraph (klik-seret kotak, cocok untuk teks panjang)."
+  },
+  {
+    topic: "CorelDRAW & Ikon",
+    iconKey: "crop",
+    q: "Perhatikan ikon Crop Tool di atas. Pada toolbox CorelDRAW, kegunaan ikon siku potong tersebut adalah...",
+    options: [
+      "Memotong dan membuang bagian area objek atau foto yang tidak diperlukan",
+      "Memasukkan efek bayangan jatuh (drop shadow)",
+      "Menyatukan dua objek menjadi satu bentuk (weld)",
+      "Menggandakan halaman menjadi 10 salinan"
+    ],
+    answer: 0,
+    explain: "Crop Tool memangkas area di luar kotak seleksi sehingga hanya bagian desain yang dibutuhkan yang tersisa."
+  },
+  {
+    topic: "CorelDRAW & Ikon",
+    iconKey: "fill",
+    q: "Perhatikan ikon Interactive Fill (shortcut G) di atas. Tool CorelDRAW tersebut berfungsi untuk...",
+    options: [
+      "Mengisi warna solid, gradasi (fountain fill), atau pola pada objek secara interaktif",
+      "Memeriksa ejaan bahasa Inggris pada teks",
+      "Memutar tampilan kanvas 90 derajat",
+      "Mengonversi file CDR menjadi MP4"
+    ],
+    answer: 0,
+    explain: "Interactive Fill (G) memudahkan pengaturan arah gradasi warna atau isian pola langsung di atas objek."
+  },
+  {
+    topic: "CorelDRAW",
+    q: "Di CorelDRAW, kombinasi shortcut keyboard Ctrl+Q digunakan untuk menjalankan perintah...",
+    options: [
+      "Convert to Curves (mengubah teks atau bentuk dasar menjadi kurva vektor)",
+      "Menutup program CorelDRAW tanpa menyimpan",
+      "Memperbesar tampilan canvas menjadi 400%",
+      "Mengubah bahasa menu aplikasi"
+    ],
+    answer: 0,
+    explain: "Ctrl+Q mengubah teks menjadi kurva vektor sehingga aman dikirim ke operator percetakan tanpa risiko font berubah."
+  },
+  {
+    topic: "CorelDRAW",
+    q: "Fitur CorelDRAW yang digunakan untuk memasukkan foto produk ke dalam bingkai bentuk tertentu (misalnya lingkaran atau kotak label kemasan) tanpa merusak foto aslinya adalah...",
+    options: [
+      "PowerClip Inside",
+      "Zoom Tool (Z)",
+      "Ungroup All",
+      "Spell Check"
+    ],
+    answer: 0,
+    explain: "PowerClip Inside menempatkan gambar atau objek ke dalam wadah (container) berbentuk khusus dan tetap bisa diedit sewaktu-waktu."
   }
 ];
 
-const EXAM_QUESTION_COUNT = 20;
-const EXAM_DURATION_SECONDS = 20 * 60;
+const EXAM_QUESTION_COUNT = 25;
+const EXAM_DURATION_SECONDS = 25 * 60;
 const MAX_VIOLATIONS = 3;
 const POINTS_PER_QUESTION = 100 / EXAM_QUESTION_COUNT;
 
@@ -570,7 +686,7 @@ function shuffleCopy(list) {
   return arr;
 }
 
-// Pilih 20 soal unik (tanpa duplikat) sekaligus acak posisi pilihan A/B/C/D
+// Pilih 25 soal unik (tanpa duplikat) sekaligus acak posisi pilihan A/B/C/D
 function buildRandomExamQuestions() {
   const picked = shuffleCopy(QUESTION_BANK).slice(0, EXAM_QUESTION_COUNT);
   return picked.map((item) => {
@@ -581,6 +697,7 @@ function buildRandomExamQuestions() {
     const shuffledOpts = shuffleCopy(indexedOpts);
     return {
       topic: item.topic,
+      iconKey: item.iconKey || null,
       q: item.q,
       options: shuffledOpts.map((o) => o.text),
       answer: shuffledOpts.findIndex((o) => o.isCorrect),
@@ -652,6 +769,16 @@ function renderQuestion() {
   const vBadge = $("#q-violations");
   vBadge.textContent = `Peringatan ${state.violations}/${MAX_VIOLATIONS}`;
   vBadge.classList.toggle("has-warn", state.violations > 0);
+
+  const iconWrap = $("#q-icon-wrap");
+  if (item.iconKey && COREL_ICONS[item.iconKey]) {
+    iconWrap.innerHTML = `<span class="question-icon-svg" aria-hidden="true">${COREL_ICONS[item.iconKey]}</span><span class="question-icon-label">Ikon Tool CorelDRAW</span>`;
+    iconWrap.hidden = false;
+  } else {
+    iconWrap.innerHTML = "";
+    iconWrap.hidden = true;
+  }
+
   $("#q-text").textContent = item.q;
   $("#progress-fill").style.width = `${(answeredCount / total) * 100}%`;
 
@@ -1082,6 +1209,12 @@ function resetExam() {
   $("#login-password").value = "";
   $("#login-error").hidden = true;
 }
+
+// Render ikon CorelDRAW pada tab Kisi-Kisi dari satu sumber COREL_ICONS
+$$("[data-corel-icon]").forEach((slot) => {
+  const svg = COREL_ICONS[slot.dataset.corelIcon];
+  if (svg) slot.innerHTML = svg;
+});
 
 // Navigation & Accordion Controls
 $$(".tab-btn").forEach((btn) => {
