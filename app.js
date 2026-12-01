@@ -1,5 +1,5 @@
 // Tempel Web App URL Google Apps Script (/exec) di bawah ini agar nilai & akun PKL tersimpan ke Google Sheets
-const GOOGLE_SCRIPT_URL = "";
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbznlt2Wr4RhCyfPSZ5Zf3v7Fc7VqP73YcOq0_9VtmDqDbOt7zRM4PjBxP6RjIe330G6lw/exec";
 
 // Akun Admin untuk melihat rekap, kelola peserta PKL, & cetak nilai (password disimpan sebagai hash SHA-256)
 const ADMIN_ACCOUNTS = [
@@ -1165,8 +1165,8 @@ async function syncFromGoogleSheets() {
     const data = await res.json();
     if (!data || !data.ok) return false;
     if (Array.isArray(data.results)) writeExamResults(data.results);
-    if (Array.isArray(data.accounts) && data.accounts.length > 0) {
-      writePklAccounts(data.accounts);
+    if (Array.isArray(data.accounts)) {
+      writePklAccounts(data.accounts.length > 0 ? data.accounts : DEFAULT_PKL_ACCOUNTS);
     }
     return true;
   } catch {
