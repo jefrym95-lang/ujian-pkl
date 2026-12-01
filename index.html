@@ -535,7 +535,7 @@
             <div class="anti-cheat-note">
               <strong>Aturan Mode Ujian:</strong> Setiap akun hanya boleh mengikuti ujian <strong>1x</strong>. Layar penuh aktif, tab materi dikunci, dilarang salin teks (<em>copy</em>), dan dilarang pindah tab/aplikasi (maks. <strong>3x</strong> peringatan, setelah itu ujian otomatis selesai).
             </div>
-            <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+            <button type="submit" id="btn-login-submit" class="btn btn-primary btn-block">Masuk</button>
           </form>
         </div>
       </article>
@@ -623,9 +623,10 @@
           <div>
             <span class="pill">Mode Admin / Pembimbing</span>
             <h2>Rekap Nilai Ujian Peserta PKL</h2>
-            <p class="muted small">Data tersimpan secara lokal pada perangkat ini dan siap dicetak. Menghapus baris nilai siswa akan mengizinkan akun tersebut ujian ulang 1x.</p>
+            <p id="admin-sync-status" class="muted small">Mode lokal (localStorage). Menghapus baris nilai siswa akan mengizinkan akun tersebut ujian ulang 1x.</p>
           </div>
           <div class="admin-actions">
+            <button type="button" id="btn-admin-refresh" class="btn btn-outline btn-sm">Muat Ulang Data</button>
             <button type="button" id="btn-admin-print" class="btn btn-primary btn-sm">Cetak / Print Nilai</button>
             <button type="button" id="btn-admin-clear" class="btn btn-outline btn-sm">Hapus Semua</button>
             <button type="button" id="btn-admin-logout" class="btn btn-outline btn-sm">Keluar</button>

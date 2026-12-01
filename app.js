@@ -1,3 +1,6 @@
+// Tempel Web App URL Google Apps Script (/exec) di bawah ini agar nilai & akun PKL tersimpan ke Google Sheets
+const GOOGLE_SCRIPT_URL = "";
+
 // Akun Admin untuk melihat rekap, kelola peserta PKL, & cetak nilai (password disimpan sebagai hash SHA-256)
 const ADMIN_ACCOUNTS = [
   {
@@ -1135,6 +1138,42 @@ function saveExamResult(entry) {
     list.unshift(entry);
   }
   writeExamResults(list);
+  postToGoogleSheets({ action: "saveResult", entry });
+}
+
+function postToGoogleSheets(payload) {
+  if (!GOOGLE_SCRIPT_URL) return Promise.resolve(false);
+  return fetch(GOOGLE_SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+    keepalive: true
+  })
+    .then((res) => res.ok)
+    .catch(() => false);
+}
+
+async function syncFromGoogleSheets() {
+  if (!GOOGLE_SCRIPT_URL) return false;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getAll&t=${Date.now()}`, {
+      signal: controller.signal
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    if (!data || !data.ok) return false;
+    if (Array.isArray(data.results)) writeExamResults(data.results);
+    if (Array.isArray(data.accounts) && data.accounts.length > 0) {
+      writePklAccounts(data.accounts);
+    }
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function hasAttemptedExam(username) {
@@ -1173,6 +1212,7 @@ function renderPklAccounts() {
     delBtn.addEventListener("click", () => {
       const updated = loadPklAccounts().filter((item) => item.username.toLowerCase() !== acc.username.toLowerCase());
       writePklAccounts(updated);
+      postToGoogleSheets({ action: "deleteAccount", username: acc.username });
       renderPklAccounts();
     });
     tdAct.appendChild(delBtn);
@@ -1232,6 +1272,7 @@ function renderAdminPanel() {
     delBtn.addEventListener("click", () => {
       const updated = loadExamResults().filter((item) => item.id !== row.id);
       writeExamResults(updated);
+      postToGoogleSheets({ action: "deleteResult", id: row.id });
       renderAdminPanel();
     });
     tdAct.appendChild(delBtn);
@@ -1241,7 +1282,7 @@ function renderAdminPanel() {
   });
 }
 
-function openAdminPanel() {
+async function openAdminPanel() {
   setExamLock(false);
   renderAdminPanel();
   renderPklAccounts();
@@ -1251,6 +1292,22 @@ function openAdminPanel() {
   $("#exam-result").hidden = true;
   $("#admin-panel").hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
+
+  const statusEl = $("#admin-sync-status");
+  if (!GOOGLE_SCRIPT_URL) {
+    statusEl.textContent = "Mode lokal (localStorage). Menghapus baris nilai siswa akan mengizinkan akun tersebut ujian ulang 1x.";
+    return;
+  }
+
+  statusEl.textContent = "Menyinkronkan data dari Google Sheets...";
+  const ok = await syncFromGoogleSheets();
+  if (ok) {
+    renderAdminPanel();
+    renderPklAccounts();
+    statusEl.textContent = "Terhubung ke Google Sheets (data nilai & akun PKL tersinkron otomatis).";
+  } else {
+    statusEl.textContent = "Gagal terhubung ke Google Sheets (menampilkan cache lokal sementara).";
+  }
 }
 
 function resetExam() {
@@ -1295,11 +1352,12 @@ $("#btn-collapse-all").addEventListener("click", () => {
 });
 
 // Quiz Events (Login-only, tanpa pendaftaran mandiri)
-$("#start-form").addEventListener("submit", (e) => {
+$("#start-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const username = $("#login-username").value.trim().toLowerCase();
   const password = $("#login-password").value;
   const errEl = $("#login-error");
+  const submitBtn = $("#btn-login-submit");
 
   const adminAcc = ADMIN_ACCOUNTS.find(
     (acc) => acc.username.toLowerCase() === username && verifyAdminPassword(acc, password)
@@ -1309,6 +1367,14 @@ $("#start-form").addEventListener("submit", (e) => {
     $("#login-password").value = "";
     openAdminPanel();
     return;
+  }
+
+  if (GOOGLE_SCRIPT_URL) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Memeriksa akun...";
+    await syncFromGoogleSheets();
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Masuk";
   }
 
   const account = loadPklAccounts().find(
@@ -1393,13 +1459,19 @@ $("#admin-add-pkl-form").addEventListener("submit", (e) => {
     return;
   }
 
-  existing.push({ username, password, name, school });
+  const newAcc = { username, password, name, school };
+  existing.push(newAcc);
   writePklAccounts(existing);
+  postToGoogleSheets({ action: "addAccount", account: newAcc });
   renderPklAccounts();
   $("#admin-add-pkl-form").reset();
   msgEl.className = "admin-pkl-msg ok";
   msgEl.textContent = `Akun anak PKL "${name}" (${username}) berhasil ditambahkan.`;
   msgEl.hidden = false;
+});
+
+$("#btn-admin-refresh").addEventListener("click", () => {
+  openAdminPanel();
 });
 
 $("#btn-admin-print").addEventListener("click", () => {
@@ -1409,8 +1481,9 @@ $("#btn-admin-print").addEventListener("click", () => {
 
 $("#btn-admin-clear").addEventListener("click", () => {
   if (loadExamResults().length === 0) return;
-  if (window.confirm("Hapus seluruh data nilai ujian di browser perangkat ini?")) {
+  if (window.confirm("Hapus seluruh data nilai ujian?")) {
     writeExamResults([]);
+    postToGoogleSheets({ action: "clearResults" });
     renderAdminPanel();
   }
 });
