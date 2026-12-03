@@ -1638,7 +1638,7 @@ function openCertificate(entry, seqNum = 1) {
   $("#cert-correct").textContent = `${entry.correct ?? 0} / ${entry.total ?? EXAM_QUESTION_COUNT}`;
   $("#cert-predicate").textContent = getCertPredicate(entry.score);
   $("#cert-date").textContent = `Samarinda, ${dateStr}`;
-  $("#cert-signer-display").textContent = $("#cert-signer-input").value.trim() || "Pimpinan Dooren'z Percetakan";
+  $("#cert-signer-display").textContent = $("#cert-signer-input").value.trim() || "David Laksono";
 
   $("#cert-overlay").hidden = false;
   $("#btn-cert-print").focus();
@@ -1660,7 +1660,7 @@ $("#cert-num-input").addEventListener("input", (e) => {
 });
 
 $("#cert-signer-input").addEventListener("input", (e) => {
-  $("#cert-signer-display").textContent = e.target.value.trim() || "Pimpinan Dooren'z Percetakan";
+  $("#cert-signer-display").textContent = e.target.value.trim() || "David Laksono";
 });
 
 $("#btn-cert-print").addEventListener("click", () => {
