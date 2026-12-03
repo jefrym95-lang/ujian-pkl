@@ -744,6 +744,7 @@
           </label>
         </div>
         <div class="cert-toolbar-actions">
+          <button type="button" id="btn-cert-download" class="btn btn-primary btn-sm">Download PNG</button>
           <button type="button" id="btn-cert-print" class="btn btn-cert btn-sm">Cetak / Simpan PDF</button>
           <button type="button" id="btn-cert-close" class="btn btn-outline btn-sm">Tutup</button>
         </div>
@@ -781,10 +782,10 @@
             <!-- Lengkungan Hijau Tua & Pita Emas Kanan Atas -->
             <path d="M845 0 H1000 V195 C955 110, 912 46, 845 0 Z" fill="url(#certGreenGrad)" />
             <path d="M825 0 H852 C918 48, 960 112, 1000 198 V215 C950 122, 902 52, 825 0 Z" fill="url(#certGoldGrad)" />
-            <!-- Lengkungan Hijau Tua & Pita Emas Kanan Bawah -->
-            <path d="M1000 707 H610 C790 669, 914 551, 1000 347 Z" fill="url(#certGreenGrad)" />
-            <path d="M1000 707 H715 C845 659, 928 562, 1000 422 Z" fill="#062c1c" opacity="0.55" />
-            <path d="M1000 382 C922 545, 805 653, 588 707 H628 C822 649, 932 535, 1000 352 Z" fill="url(#certGoldGrad)" />
+            <!-- Lengkungan Hijau Tua & Pita Emas Kanan Bawah (ramping di sudut agar area tanda tangan lega) -->
+            <path d="M1000 707 H825 C910 682, 962 612, 1000 500 Z" fill="url(#certGreenGrad)" />
+            <path d="M1000 707 H875 C935 678, 972 622, 1000 545 Z" fill="#062c1c" opacity="0.55" />
+            <path d="M1000 520 C962 618, 912 678, 804 707 H838 C924 676, 968 612, 1000 495 Z" fill="url(#certGoldGrad)" />
             <!-- Bingkai Garis Emas Tipis -->
             <rect x="20" y="20" width="960" height="667" fill="none" stroke="url(#certGoldGrad)" stroke-width="2" />
           </svg>
@@ -820,10 +821,6 @@
                 <div class="cert-metric">
                   <span>Skor Akhir</span>
                   <strong id="cert-score">0 / 100</strong>
-                </div>
-                <div class="cert-metric">
-                  <span>Jawaban Benar</span>
-                  <strong id="cert-correct">0 / 25</strong>
                 </div>
                 <div class="cert-metric">
                   <span>Predikat</span>

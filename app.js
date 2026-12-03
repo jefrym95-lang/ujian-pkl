@@ -1636,7 +1636,6 @@ function openCertificate(entry, seqNum = 1) {
   $("#cert-name-sign").textContent = entry.name || "-";
   $("#cert-school").textContent = entry.school || "-";
   $("#cert-score").textContent = `${entry.score ?? 0} / 100`;
-  $("#cert-correct").textContent = `${entry.correct ?? 0} / ${entry.total ?? EXAM_QUESTION_COUNT}`;
   $("#cert-predicate").textContent = getCertPredicate(entry.score);
   $("#cert-date").textContent = `Samarinda, ${dateStr}`;
   $("#cert-signer-display").textContent = $("#cert-signer-input").value.trim() || "David Laksono";
@@ -1681,3 +1680,265 @@ window.addEventListener("afterprint", () => {
   const pageStyle = $("#cert-page-style");
   if (pageStyle) pageStyle.remove();
 });
+
+function loadImageAsync(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function svgElementToImage(svgEl) {
+  const clone = svgEl.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const xml = new XMLSerializer().serializeToString(clone);
+  const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  return loadImageAsync(url).finally(() => URL.revokeObjectURL(url));
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawWrappedText(ctx, text, cx, startY, maxWidth, lineHeight) {
+  const words = text.split(/\s+/);
+  let line = "";
+  let y = startY;
+  for (let i = 0; i < words.length; i += 1) {
+    const test = line ? `${line} ${words[i]}` : words[i];
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, cx, y);
+      line = words[i];
+      y += lineHeight;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, cx, y);
+  return y;
+}
+
+async function downloadCertificatePng() {
+  const btn = $("#btn-cert-download");
+  btn.disabled = true;
+  btn.textContent = "Menyiapkan...";
+  try {
+    const W = 1920;
+    const H = 1356;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    // 1. Latar SVG lengkungan hijau tua & emas
+    const bgSvg = $(".cert-bg-svg");
+    if (bgSvg) {
+      const bgImg = await svgElementToImage(bgSvg);
+      ctx.drawImage(bgImg, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = "#fbfaf5";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // 2. Logo Dooren'z di tengah atas
+    try {
+      const logoImg = await loadImageAsync("logo-doorenz.jpg");
+      const lx = W / 2;
+      const ly = 122;
+      const lr = 56;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.clip();
+      ctx.drawImage(logoImg, lx - lr, ly - lr, lr * 2, lr * 2);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#0d442b";
+      ctx.stroke();
+    } catch {
+      // Abaikan jika logo gagal dimuat pada mode file://
+    }
+
+    // 3. Header Perusahaan & Nomor Sertifikat
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#0d442b";
+    ctx.font = "800 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("DOOREN'Z PERCETAKAN SAMARINDA", W / 2, 214);
+    ctx.fillStyle = "#3f5e4e";
+    ctx.font = "500 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("Jl. Bukit Salam Gg. Anugrah • Samarinda, Kalimantan Timur", W / 2, 246);
+
+    const certNoText = $("#cert-number").textContent.trim();
+    ctx.font = "700 20px Consolas, monospace";
+    const noW = Math.max(260, ctx.measureText(certNoText).width + 44);
+    drawRoundedRect(ctx, W - 110 - noW, 66, noW, 44, 22);
+    ctx.fillStyle = "rgba(251, 250, 245, 0.92)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(201, 155, 50, 0.75)";
+    ctx.stroke();
+    ctx.fillStyle = "#0d442b";
+    ctx.fillText(certNoText, W - 110 - noW / 2, 95);
+
+    // 4. Judul SERTIFIKAT & Pita Swallowtail UJI KOMPETENSI
+    ctx.fillStyle = "#093521";
+    ctx.font = "700 94px Georgia, 'Times New Roman', serif";
+    ctx.fillText("SERTIFIKAT", W / 2, 376);
+
+    const ribW = 420;
+    const ribH = 54;
+    const ribX = W / 2 - ribW / 2;
+    const ribY = 404;
+    ctx.strokeStyle = "#c99b32";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 540, ribY + ribH / 2);
+    ctx.lineTo(ribX - 24, ribY + ribH / 2);
+    ctx.moveTo(ribX + ribW + 24, ribY + ribH / 2);
+    ctx.lineTo(W / 2 + 540, ribY + ribH / 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#c99b32";
+    [W / 2 - 540, W / 2 + 540].forEach((dx) => {
+      ctx.beginPath();
+      ctx.arc(dx, ribY + ribH / 2, 6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(ribX, ribY);
+    ctx.lineTo(ribX + ribW, ribY);
+    ctx.lineTo(ribX + ribW - 18, ribY + ribH / 2);
+    ctx.lineTo(ribX + ribW, ribY + ribH);
+    ctx.lineTo(ribX, ribY + ribH);
+    ctx.lineTo(ribX + 18, ribY + ribH / 2);
+    ctx.closePath();
+    ctx.fillStyle = "#0d442b";
+    ctx.fill();
+    ctx.strokeStyle = "#e7cc7f";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#fdfcf7";
+    ctx.font = "800 25px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("UJI KOMPETENSI", W / 2, ribY + 36);
+
+    // 5. Penerima, Sekolah, & Deskripsi
+    ctx.fillStyle = "#3f5e4e";
+    ctx.font = "500 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("Diberikan kepada:", W / 2, 514);
+
+    const recipientName = $("#cert-name").textContent.trim();
+    ctx.fillStyle = "#072c1b";
+    ctx.font = "700 66px Georgia, 'Times New Roman', serif";
+    ctx.fillText(recipientName, W / 2, 594);
+    const nameLineW = Math.max(460, Math.min(920, ctx.measureText(recipientName).width + 120));
+    ctx.strokeStyle = "#c99b32";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - nameLineW / 2, 616);
+    ctx.lineTo(W / 2 + nameLineW / 2, 616);
+    ctx.stroke();
+
+    ctx.fillStyle = "#166534";
+    ctx.font = "700 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText($("#cert-school").textContent.trim(), W / 2, 662);
+
+    ctx.fillStyle = "#213d2f";
+    ctx.font = "500 25px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    const desc = "Telah mengikuti dan menyelesaikan ujian kompetensi bidang Operasional Percetakan, Helper Produksi, Desain Grafis, Pra-Cetak, & CorelDRAW yang diselenggarakan oleh Dooren'z Percetakan Samarinda dengan perolehan hasil:";
+    drawWrappedText(ctx, desc, W / 2, 720, 1240, 36);
+
+    // 6. Kotak Metrik Skor & Predikat
+    const boxW = 620;
+    const boxH = 112;
+    const boxX = W / 2 - boxW / 2;
+    const boxY = 824;
+    drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 18);
+    ctx.fillStyle = "#093521";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#c99b32";
+    ctx.stroke();
+
+    const metrics = [
+      ["SKOR AKHIR", $("#cert-score").textContent.trim()],
+      ["PREDIKAT", $("#cert-predicate").textContent.trim()]
+    ];
+    metrics.forEach(([lbl, val], idx) => {
+      const mx = boxX + (boxW / 2) * (idx + 0.5);
+      ctx.fillStyle = "#e8d08b";
+      ctx.font = "700 19px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(lbl, mx, boxY + 42);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 32px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(val, mx, boxY + 84);
+    });
+
+    // 7. Tanggal, Medali Emas, & Tanda Tangan Kiri-Kanan
+    ctx.fillStyle = "#213d2f";
+    ctx.font = "600 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText($("#cert-date").textContent.trim(), W / 2, 1002);
+
+    const sealSvg = $(".cert-seal svg");
+    if (sealSvg) {
+      const sealImg = await svgElementToImage(sealSvg);
+      ctx.drawImage(sealImg, W / 2 - 86, 1034, 172, 192);
+    }
+
+    const leftX = W / 2 - 470;
+    const rightX = W / 2 + 470;
+    ctx.fillStyle = "#3f5e4e";
+    ctx.font = "500 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("Peserta Uji Kompetensi", leftX, 1066);
+    ctx.fillText("Pimpinan", rightX, 1066);
+
+    ctx.strokeStyle = "#093521";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(leftX - 180, 1146);
+    ctx.lineTo(leftX + 180, 1146);
+    ctx.moveTo(rightX - 180, 1146);
+    ctx.lineTo(rightX + 180, 1146);
+    ctx.stroke();
+
+    ctx.fillStyle = "#093521";
+    ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText(recipientName, leftX, 1184);
+    ctx.fillText($("#cert-signer-display").textContent.trim(), rightX, 1184);
+
+    ctx.fillStyle = "#3f5e4e";
+    ctx.font = "500 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("Dooren'z Percetakan Samarinda", leftX, 1216);
+    ctx.fillText("Dooren'z Percetakan Samarinda", rightX, 1216);
+
+    const safeName = recipientName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
+    const link = document.createElement("a");
+    link.download = `Sertifikat-PKL-${safeName}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Download PNG";
+  }
+}
+
+$("#btn-cert-download").addEventListener("click", downloadCertificatePng);
