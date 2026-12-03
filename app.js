@@ -1633,6 +1633,7 @@ function openCertificate(entry, seqNum = 1) {
   $("#cert-num-input").value = defaultNo;
   $("#cert-number").textContent = `No: ${defaultNo}`;
   $("#cert-name").textContent = entry.name || "-";
+  $("#cert-name-sign").textContent = entry.name || "-";
   $("#cert-school").textContent = entry.school || "-";
   $("#cert-score").textContent = `${entry.score ?? 0} / 100`;
   $("#cert-correct").textContent = `${entry.correct ?? 0} / ${entry.total ?? EXAM_QUESTION_COUNT}`;
@@ -1668,7 +1669,7 @@ $("#btn-cert-print").addEventListener("click", () => {
   if (!pageStyle) {
     pageStyle = document.createElement("style");
     pageStyle.id = "cert-page-style";
-    pageStyle.textContent = "@media print { @page { size: A4 landscape; margin: 0; } }";
+    pageStyle.textContent = "@media print { @page { size: A4 landscape; margin: 6mm; } }";
     document.head.appendChild(pageStyle);
   }
   document.body.classList.add("printing-cert");
