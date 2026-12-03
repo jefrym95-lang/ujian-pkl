@@ -592,6 +592,7 @@
         </div>
 
         <div class="cta-row center-row">
+          <button type="button" id="btn-view-cert" class="btn btn-cert">Lihat &amp; Cetak Sertifikat</button>
           <button type="button" id="btn-copy-wa" class="btn btn-primary">Salin Hasil untuk WhatsApp</button>
           <button type="button" id="btn-retry" class="btn btn-outline">Keluar ke Halaman Login</button>
         </div>
@@ -725,6 +726,99 @@
       <p id="cheat-reason" class="muted"></p>
       <p id="cheat-count-text" class="cheat-count-text"></p>
       <button type="button" id="btn-resume-exam" class="btn btn-primary btn-block">Kembali ke Ujian</button>
+    </div>
+  </div>
+
+  <!-- Overlay Template Sertifikat Siswa (Tema Hijau Tua) -->
+  <div id="cert-overlay" class="cert-overlay" role="dialog" aria-modal="true" aria-labelledby="cert-title-heading" hidden>
+    <div class="cert-modal-wrap">
+      <div class="cert-toolbar no-print">
+        <div class="cert-toolbar-fields">
+          <label>
+            <span>No. Sertifikat</span>
+            <input type="text" id="cert-num-input" maxlength="40" />
+          </label>
+          <label>
+            <span>Penanda Tangan</span>
+            <input type="text" id="cert-signer-input" value="Pimpinan Dooren'z Percetakan" maxlength="60" />
+          </label>
+        </div>
+        <div class="cert-toolbar-actions">
+          <button type="button" id="btn-cert-print" class="btn btn-cert btn-sm">Cetak / Simpan PDF</button>
+          <button type="button" id="btn-cert-close" class="btn btn-outline btn-sm">Tutup</button>
+        </div>
+      </div>
+
+      <div class="cert-scroll">
+        <section id="cert-sheet" class="cert-sheet" aria-label="Pratinjau Sertifikat Siswa">
+          <div class="cert-frame-outer">
+            <div class="cert-frame-inner">
+              <!-- Ornamen Sudut Hijau Tua & Emas -->
+              <svg class="cert-corner tl" viewBox="0 0 80 80" aria-hidden="true"><path d="M4 76V16C4 9.4 9.4 4 16 4h60" fill="none" stroke="#c89d3c" stroke-width="2.5"/><path d="M12 52V20c0-4.4 3.6-8 8-8h32" fill="none" stroke="#0d3b26" stroke-width="2"/><circle cx="14" cy="14" r="4" fill="#c89d3c"/></svg>
+              <svg class="cert-corner tr" viewBox="0 0 80 80" aria-hidden="true"><path d="M4 76V16C4 9.4 9.4 4 16 4h60" fill="none" stroke="#c89d3c" stroke-width="2.5"/><path d="M12 52V20c0-4.4 3.6-8 8-8h32" fill="none" stroke="#0d3b26" stroke-width="2"/><circle cx="14" cy="14" r="4" fill="#c89d3c"/></svg>
+              <svg class="cert-corner bl" viewBox="0 0 80 80" aria-hidden="true"><path d="M4 76V16C4 9.4 9.4 4 16 4h60" fill="none" stroke="#c89d3c" stroke-width="2.5"/><path d="M12 52V20c0-4.4 3.6-8 8-8h32" fill="none" stroke="#0d3b26" stroke-width="2"/><circle cx="14" cy="14" r="4" fill="#c89d3c"/></svg>
+              <svg class="cert-corner br" viewBox="0 0 80 80" aria-hidden="true"><path d="M4 76V16C4 9.4 9.4 4 16 4h60" fill="none" stroke="#c89d3c" stroke-width="2.5"/><path d="M12 52V20c0-4.4 3.6-8 8-8h32" fill="none" stroke="#0d3b26" stroke-width="2"/><circle cx="14" cy="14" r="4" fill="#c89d3c"/></svg>
+
+              <header class="cert-header">
+                <div class="cert-brand">
+                  <img src="logo-doorenz.jpg" alt="Logo Dooren'z Percetakan Samarinda" class="cert-logo" />
+                  <div>
+                    <strong>DOOREN'Z PERCETAKAN SAMARINDA</strong>
+                    <span>Jl. Bukit Salam Gg. Anugrah • Samarinda, Kalimantan Timur</span>
+                  </div>
+                </div>
+                <div class="cert-no" id="cert-number">No: DZ/PKL/2026/001</div>
+              </header>
+
+              <div class="cert-body">
+                <span class="cert-ribbon">Evaluasi Kompetensi &amp; Pembelajaran PKL</span>
+                <h2 id="cert-title-heading" class="cert-heading">SERTIFIKAT</h2>
+                <p class="cert-sub">Diberikan dengan hormat kepada:</p>
+                <div class="cert-recipient" id="cert-name">Nama Peserta</div>
+                <div class="cert-school" id="cert-school">Kelas / Asal Sekolah</div>
+                <p class="cert-desc">
+                  Telah mengikuti dan menyelesaikan ujian evaluasi bidang <strong>Operasional Percetakan, Helper Produksi, Desain Grafis, Pra-Cetak, &amp; CorelDRAW</strong> yang diselenggarakan oleh <strong>Dooren'z Percetakan Samarinda</strong> dengan perolehan hasil:
+                </p>
+
+                <div class="cert-metrics">
+                  <div class="cert-metric">
+                    <span>Skor Akhir</span>
+                    <strong id="cert-score">0 / 100</strong>
+                  </div>
+                  <div class="cert-metric">
+                    <span>Jawaban Benar</span>
+                    <strong id="cert-correct">0 / 25</strong>
+                  </div>
+                  <div class="cert-metric">
+                    <span>Predikat</span>
+                    <strong id="cert-predicate">Baik</strong>
+                  </div>
+                </div>
+              </div>
+
+              <footer class="cert-footer">
+                <div class="cert-seal" aria-hidden="true">
+                  <svg viewBox="0 0 110 110">
+                    <circle cx="55" cy="55" r="48" fill="#0d3b26" stroke="#c89d3c" stroke-width="3" />
+                    <circle cx="55" cy="55" r="40" fill="none" stroke="#e8d08b" stroke-width="1.2" stroke-dasharray="3 2" />
+                    <text x="55" y="45" text-anchor="middle" fill="#e8d08b" font-size="9" font-weight="700" letter-spacing="1">DOOREN'Z</text>
+                    <text x="55" y="59" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">VERIFIED</text>
+                    <text x="55" y="72" text-anchor="middle" fill="#e8d08b" font-size="7.5" font-weight="600">SAMARINDA</text>
+                  </svg>
+                </div>
+
+                <div class="cert-sign">
+                  <p id="cert-date">Samarinda, 3 Desember 2026</p>
+                  <p>Mengetahui,</p>
+                  <div class="cert-sign-line"></div>
+                  <strong id="cert-signer-display">Pimpinan Dooren'z Percetakan</strong>
+                  <span>Dooren'z Percetakan Samarinda</span>
+                </div>
+              </footer>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 

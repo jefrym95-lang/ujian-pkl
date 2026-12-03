@@ -723,6 +723,7 @@ const POINTS_PER_QUESTION = 100 / EXAM_QUESTION_COUNT;
 
 const state = {
   activeAttemptId: "",
+  lastFinishedEntry: null,
   studentUsername: "",
   studentName: "",
   studentClass: "",
@@ -1028,7 +1029,7 @@ function finishExam(isTimeout = false, isCheatLimit = false) {
   $("#res-wrong").textContent = String(wrongCount);
   $("#res-time").textContent = formatTime(usedSec);
 
-  saveExamResult({
+  const resultEntry = {
     id: state.activeAttemptId || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     username: state.studentUsername,
     name: state.studentName,
@@ -1040,7 +1041,9 @@ function finishExam(isTimeout = false, isCheatLimit = false) {
     duration: formatTime(usedSec),
     status: stamp.textContent,
     finishedAt: new Date().toLocaleString("id-ID")
-  });
+  };
+  state.lastFinishedEntry = resultEntry;
+  saveExamResult(resultEntry);
 
   applyReviewFilter("all");
   $("#exam-quiz").hidden = true;
@@ -1265,6 +1268,12 @@ function renderAdminPanel() {
 
     const tdAct = document.createElement("td");
     tdAct.className = "no-print";
+    const certBtn = document.createElement("button");
+    certBtn.type = "button";
+    certBtn.className = "btn-cert-row";
+    certBtn.textContent = "Sertifikat";
+    certBtn.addEventListener("click", () => openCertificate(row, idx + 1));
+
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "btn-del-row";
@@ -1275,7 +1284,7 @@ function renderAdminPanel() {
       postToGoogleSheets({ action: "deleteResult", id: row.id });
       renderAdminPanel();
     });
-    tdAct.appendChild(delBtn);
+    tdAct.append(certBtn, delBtn);
     tr.appendChild(tdAct);
 
     tbody.appendChild(tr);
@@ -1599,4 +1608,75 @@ $("#btn-copy-wa").addEventListener("click", async () => {
   } catch {
     window.prompt("Salin teks hasil ujian di bawah ini:", text);
   }
+});
+
+// Template Sertifikat Siswa (Tema Hijau Tua & Emas)
+function getCertPredicate(score) {
+  const n = Number(score || 0);
+  if (n >= 90) return "Sangat Baik";
+  if (n >= 75) return "Baik";
+  if (n >= 60) return "Cukup";
+  return "Partisipasi";
+}
+
+function openCertificate(entry, seqNum = 1) {
+  if (!entry) return;
+  const year = new Date().getFullYear();
+  const padded = String(seqNum).padStart(3, "0");
+  const defaultNo = `DZ/PKL/${year}/${padded}`;
+  const dateStr = new Date().toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  $("#cert-num-input").value = defaultNo;
+  $("#cert-number").textContent = `No: ${defaultNo}`;
+  $("#cert-name").textContent = entry.name || "-";
+  $("#cert-school").textContent = entry.school || "-";
+  $("#cert-score").textContent = `${entry.score ?? 0} / 100`;
+  $("#cert-correct").textContent = `${entry.correct ?? 0} / ${entry.total ?? EXAM_QUESTION_COUNT}`;
+  $("#cert-predicate").textContent = getCertPredicate(entry.score);
+  $("#cert-date").textContent = `Samarinda, ${dateStr}`;
+  $("#cert-signer-display").textContent = $("#cert-signer-input").value.trim() || "Pimpinan Dooren'z Percetakan";
+
+  $("#cert-overlay").hidden = false;
+  $("#btn-cert-print").focus();
+}
+
+function closeCertificate() {
+  $("#cert-overlay").hidden = true;
+}
+
+$("#btn-view-cert").addEventListener("click", () => {
+  openCertificate(state.lastFinishedEntry, loadExamResults().length || 1);
+});
+
+$("#btn-cert-close").addEventListener("click", closeCertificate);
+
+$("#cert-num-input").addEventListener("input", (e) => {
+  const val = e.target.value.trim();
+  $("#cert-number").textContent = val ? `No: ${val}` : "No: -";
+});
+
+$("#cert-signer-input").addEventListener("input", (e) => {
+  $("#cert-signer-display").textContent = e.target.value.trim() || "Pimpinan Dooren'z Percetakan";
+});
+
+$("#btn-cert-print").addEventListener("click", () => {
+  let pageStyle = $("#cert-page-style");
+  if (!pageStyle) {
+    pageStyle = document.createElement("style");
+    pageStyle.id = "cert-page-style";
+    pageStyle.textContent = "@media print { @page { size: A4 landscape; margin: 0; } }";
+    document.head.appendChild(pageStyle);
+  }
+  document.body.classList.add("printing-cert");
+  window.print();
+});
+
+window.addEventListener("afterprint", () => {
+  document.body.classList.remove("printing-cert");
+  const pageStyle = $("#cert-page-style");
+  if (pageStyle) pageStyle.remove();
 });
