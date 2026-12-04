@@ -40,7 +40,7 @@ const COREL_ICONS = {
   smartfill: '<svg xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 4800 4800"><g><path class="svgFillBaseColor" fill-rule="nonzero" d="M3650 2092l-1208 1208 -1582 -1581 1209 -1208 -37 -37 464 -464 1704 1704 -464 464 -86 -86zm-232 -232l-1117 -1117 -976 976 1117 1117 976 -976z"/><path class="svgFillAccent2" d="M2989 1799l-528 601 -600 -600 1128 -1zm1211 301l0 1200c0,0 -488,-37 -366,-484 82,-244 325,-716 366,-716z"/><polygon class="svgFillAccent2" points="2400,3896 4500,3896 4500,4500 2400,4500 "/><path class="svgFillBaseColor" fill-rule="nonzero" d="M150 3600l4500 0 150 0 0 150 0 900 0 150 -150 0 -4500 0 -150 0 0 -150 0 -900 0 -150 150 0zm4350 300l-4200 0 0 600 4200 0 0 -600z"/></g></svg>'
 };
 
-// Bank soal lengkap PKL: Dooren'z Percetakan Samarinda (54 soal unik -> diacak 25 soal tiap ujian)
+// Bank soal lengkap PKL: Dooren'z Percetakan Samarinda (54 soal unik -> diacak 10 soal tiap ujian)
 const QUESTION_BANK = [
   // 1-4: Profil Dooren'z & Layanan
   {
@@ -716,8 +716,8 @@ const QUESTION_BANK = [
   }
 ];
 
-const EXAM_QUESTION_COUNT = 25;
-const EXAM_DURATION_SECONDS = 25 * 60;
+const EXAM_QUESTION_COUNT = 10;
+const EXAM_DURATION_SECONDS = 10 * 60;
 const MAX_VIOLATIONS = 3;
 const POINTS_PER_QUESTION = 100 / EXAM_QUESTION_COUNT;
 
@@ -751,7 +751,7 @@ function shuffleCopy(list) {
   return arr;
 }
 
-// Pilih 25 soal unik (tanpa duplikat) sekaligus acak posisi pilihan A/B/C/D
+// Pilih 10 soal unik (tanpa duplikat) sekaligus acak posisi pilihan A/B/C/D
 function buildRandomExamQuestions() {
   const picked = shuffleCopy(QUESTION_BANK).slice(0, EXAM_QUESTION_COUNT);
   return picked.map((item) => {
