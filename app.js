@@ -1046,6 +1046,7 @@ function finishExam(isTimeout = false, isCheatLimit = false) {
   saveExamResult(resultEntry);
 
   applyReviewFilter("all");
+  $("#result-review-section").hidden = false;
   $("#exam-quiz").hidden = true;
   $("#exam-result").hidden = false;
   $("#copy-feedback").hidden = true;
@@ -1397,8 +1398,44 @@ $("#start-form").addEventListener("submit", async (e) => {
   }
 
   if (hasAttemptedExam(account.username)) {
-    errEl.textContent = `Akun "${account.username}" sudah pernah mengikuti ujian (batas ujian hanya 1x). Hubungi Admin jika perlu reset.`;
-    errEl.hidden = false;
+    const results = loadExamResults();
+    let idx = -1;
+    for (let i = results.length - 1; i >= 0; i--) {
+      if ((results[i].username || "").toLowerCase() === account.username.toLowerCase()) {
+        idx = i;
+        break;
+      }
+    }
+    const entry = results[idx];
+    const stamp = $("#result-status");
+    const scoreVal = Number(entry.score || 0);
+    const totalQ = Number(entry.total || EXAM_QUESTION_COUNT);
+    const correctVal = Number(entry.correct || 0);
+    stamp.className = `stamp-badge ${scoreVal >= 75 ? "pass" : "retry"}`;
+    stamp.textContent = entry.status || (scoreVal >= 75 ? "Kompeten / Lulus" : "Perlu Belajar Lagi");
+
+    $("#result-score").textContent = String(scoreVal);
+    $("#result-title").textContent = `Nilai ${entry.name || account.name}`;
+    $("#result-meta").textContent =
+      `${entry.school || account.school} • Peringatan keluar tab/layar: ${entry.violations ?? 0}x`;
+    $("#res-correct").textContent = String(correctVal);
+    $("#res-wrong").textContent = String(Math.max(0, totalQ - correctVal));
+    $("#res-time").textContent = entry.duration || "00:00";
+
+    state.lastFinishedEntry = entry;
+    state.studentUsername = account.username;
+    state.studentName = entry.name || account.name;
+    state.studentClass = entry.school || account.school;
+    $("#login-password").value = "";
+    errEl.hidden = true;
+
+    $("#result-review-section").hidden = true;
+    $("#copy-feedback").hidden = true;
+    $("#exam-start").hidden = true;
+    $("#exam-quiz").hidden = true;
+    $("#admin-panel").hidden = true;
+    $("#exam-result").hidden = false;
+    openCertificate(entry, idx >= 0 ? idx + 1 : 1);
     return;
   }
 
@@ -1649,7 +1686,11 @@ function closeCertificate() {
 }
 
 $("#btn-view-cert").addEventListener("click", () => {
-  openCertificate(state.lastFinishedEntry, loadExamResults().length || 1);
+  const results = loadExamResults();
+  const idx = state.lastFinishedEntry
+    ? results.findIndex((r) => r.id && r.id === state.lastFinishedEntry.id)
+    : -1;
+  openCertificate(state.lastFinishedEntry, idx >= 0 ? idx + 1 : results.length || 1);
 });
 
 $("#btn-cert-close").addEventListener("click", closeCertificate);
