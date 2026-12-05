@@ -735,16 +735,6 @@
   <div id="cert-overlay" class="cert-overlay" role="dialog" aria-modal="true" aria-labelledby="cert-title-heading" hidden>
     <div class="cert-modal-wrap">
       <div class="cert-toolbar no-print">
-        <div class="cert-toolbar-fields">
-          <label>
-            <span>No. Sertifikat</span>
-            <input type="text" id="cert-num-input" maxlength="40" />
-          </label>
-          <label>
-            <span>Penanda Tangan</span>
-            <input type="text" id="cert-signer-input" value="David Laksono" maxlength="60" />
-          </label>
-        </div>
         <div class="cert-toolbar-actions">
           <button type="button" id="btn-cert-download" class="btn btn-primary btn-sm">Download PNG</button>
           <button type="button" id="btn-cert-print" class="btn btn-cert btn-sm">Cetak / Simpan PDF</button>
@@ -835,22 +825,13 @@
               <div class="cert-date-top" id="cert-date">Samarinda, 3 Desember 2026</div>
               <div class="cert-footer-grid">
                 <div class="cert-sign-left">
-                  <span>Peserta Uji Kompetensi</span>
+                  <span>Pembimbing Lapangan</span>
                   <div class="cert-sign-line"></div>
-                  <strong id="cert-name-sign">Nama Peserta</strong>
+                  <strong id="cert-name-sign">Jefrianus Markus</strong>
                   <span>Dooren'z Percetakan Samarinda</span>
                 </div>
 
-                <div class="cert-seal" aria-hidden="true">
-                  <svg viewBox="0 0 120 135">
-                    <polygon points="38,78 24,126 42,115 54,128 58,82" fill="#0d442b" stroke="#c99b32" stroke-width="1.5" />
-                    <polygon points="82,78 96,126 78,115 66,128 62,82" fill="#0d442b" stroke="#c99b32" stroke-width="1.5" />
-                    <circle cx="60" cy="52" r="38" fill="#d4a745" stroke="#9e741c" stroke-width="2.5" />
-                    <circle cx="60" cy="52" r="31" fill="#f3df9b" stroke="#b88827" stroke-width="1.5" />
-                    <circle cx="60" cy="52" r="25" fill="none" stroke="#9e741c" stroke-width="1.2" stroke-dasharray="3 2" />
-                    <path d="M48 52l8 8 16-17" fill="none" stroke="#0d442b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </div>
+                <div class="cert-seal" id="cert-qr-wrap" aria-label="QR Code Verifikasi Sertifikat Publik"></div>
 
                 <div class="cert-sign">
                   <span>Pimpinan</span>

@@ -1656,6 +1656,193 @@ function getCertPredicate(score) {
   return "Partisipasi";
 }
 
+// Generator QR Code SVG murni JS (ISO 18004 Byte Mode, Level M, Versi 1-6)
+const QR_V_SPEC = [
+  null,
+  [21, 16, 10, []],
+  [25, 28, 16, [6, 18]],
+  [29, 44, 26, [6, 22]],
+  [33, 64, 36, [6, 26]],
+  [37, 86, 48, [6, 30]],
+  [41, 108, 64, [6, 34]]
+];
+
+const QR_GF_EXP = new Uint8Array(512);
+const QR_GF_LOG = new Uint8Array(256);
+(() => {
+  let x = 1;
+  for (let i = 0; i < 255; i += 1) {
+    QR_GF_EXP[i] = x;
+    QR_GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i += 1) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+})();
+
+function qrPolyMul(a, b) {
+  const out = new Uint8Array(a.length + b.length - 1);
+  for (let i = 0; i < a.length; i += 1) {
+    for (let j = 0; j < b.length; j += 1) {
+      out[i + j] ^= a[i] && b[j] ? QR_GF_EXP[QR_GF_LOG[a[i]] + QR_GF_LOG[b[j]]] : 0;
+    }
+  }
+  return out;
+}
+
+function qrRsEcc(data, eccLen) {
+  let gen = new Uint8Array([1]);
+  for (let i = 0; i < eccLen; i += 1) gen = qrPolyMul(gen, new Uint8Array([1, QR_GF_EXP[i]]));
+  const res = new Uint8Array(data.length + eccLen);
+  res.set(data);
+  for (let i = 0; i < data.length; i += 1) {
+    const coef = res[i];
+    if (coef !== 0) {
+      for (let j = 0; j < gen.length; j += 1) {
+        res[i + j] ^= QR_GF_EXP[QR_GF_LOG[gen[j]] + QR_GF_LOG[coef]];
+      }
+    }
+  }
+  return res.slice(data.length);
+}
+
+function generateQrMatrix(text) {
+  const bytes = new TextEncoder().encode(text);
+  let ver = 1;
+  while (ver <= 6 && bytes.length + 2 > QR_V_SPEC[ver][1]) ver += 1;
+  if (ver > 6) ver = 6;
+
+  const [size, dataCap, eccPerBlock, align] = QR_V_SPEC[ver];
+  const bits = [];
+  const pushBits = (val, len) => {
+    for (let i = len - 1; i >= 0; i -= 1) bits.push((val >> i) & 1);
+  };
+  pushBits(0b0100, 4); // Byte mode
+  pushBits(bytes.length, 8);
+  bytes.forEach((b) => pushBits(b, 8));
+  pushBits(0, Math.min(4, dataCap * 8 - bits.length));
+  while (bits.length % 8 !== 0) bits.push(0);
+  const dataBytes = new Uint8Array(dataCap);
+  for (let i = 0; i < bits.length; i += 8) {
+    let v = 0;
+    for (let j = 0; j < 8; j += 1) v = (v << 1) | bits[i + j];
+    dataBytes[i >> 3] = v;
+  }
+  for (let i = bits.length >> 3, p = 0; i < dataCap; i += 1, p ^= 1) {
+    dataBytes[i] = p ? 0x11 : 0xec;
+  }
+
+  // Versi 1-4 Level M: 1 blok; Versi 5-6 Level M: 2 blok sama besar
+  const blocks = ver <= 4 ? 1 : 2;
+  const blkLen = Math.floor(dataCap / blocks);
+  const eccEach = ver <= 4 ? eccPerBlock : eccPerBlock / 2;
+  const dBlocks = [];
+  const eBlocks = [];
+  for (let b = 0; b < blocks; b += 1) {
+    const slice = dataBytes.slice(b * blkLen, (b + 1) * blkLen);
+    dBlocks.push(slice);
+    eBlocks.push(qrRsEcc(slice, eccEach));
+  }
+  const stream = [];
+  for (let i = 0; i < blkLen; i += 1) dBlocks.forEach((b) => stream.push(b[i]));
+  for (let i = 0; i < eccEach; i += 1) eBlocks.forEach((b) => stream.push(b[i]));
+
+  const mat = Array.from({ length: size }, () => Array(size).fill(null));
+  const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+  const setMod = (r, c, val) => {
+    if (r >= 0 && r < size && c >= 0 && c < size) {
+      mat[r][c] = val;
+      reserved[r][c] = true;
+    }
+  };
+  const drawFinder = (r0, c0) => {
+    for (let r = -1; r <= 7; r += 1) {
+      for (let c = -1; c <= 7; c += 1) {
+        const dark = r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+        setMod(r0 + r, c0 + c, dark);
+      }
+    }
+  };
+  drawFinder(0, 0);
+  drawFinder(0, size - 7);
+  drawFinder(size - 7, 0);
+
+  if (align.length === 2) {
+    const ar = align[1];
+    const ac = align[1];
+    for (let r = -2; r <= 2; r += 1) {
+      for (let c = -2; c <= 2; c += 1) {
+        setMod(ar + r, ac + c, Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0));
+      }
+    }
+  }
+  for (let i = 8; i < size - 8; i += 1) {
+    setMod(6, i, i % 2 === 0);
+    setMod(i, 6, i % 2 === 0);
+  }
+  setMod(size - 8, 8, true);
+
+  // Cadangkan area format info
+  for (let i = 0; i < 9; i += 1) {
+    if (!reserved[8][i]) reserved[8][i] = true;
+    if (!reserved[i][8]) reserved[i][8] = true;
+  }
+  for (let i = 0; i < 8; i += 1) {
+    reserved[8][size - 1 - i] = true;
+    reserved[size - 1 - i][8] = true;
+  }
+
+  let bitIdx = 0;
+  let up = true;
+  for (let col = size - 1; col > 0; col -= 2) {
+    if (col === 6) col -= 1;
+    for (let i = 0; i < size; i += 1) {
+      const r = up ? size - 1 - i : i;
+      for (let dc = 0; dc < 2; dc += 1) {
+        const c = col - dc;
+        if (!reserved[r][c]) {
+          const byteVal = stream[bitIdx >> 3] || 0;
+          const bitVal = ((byteVal >> (7 - (bitIdx & 7))) & 1) === 1;
+          mat[r][c] = bitVal ^ ((r + c) % 2 === 0); // Mask 0
+          bitIdx += 1;
+        }
+      }
+    }
+    up = !up;
+  }
+
+  // Format info Level M (00) + Mask 0 (000) -> BCH + mask 0x5412 = 0x5076 (101000001110110)
+  const fmt = 0x5076;
+  const fCoords1 = [
+    [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
+    [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]
+  ];
+  const fCoords2 = [
+    [size - 1, 8], [size - 2, 8], [size - 3, 8], [size - 4, 8], [size - 5, 8], [size - 6, 8], [size - 7, 8],
+    [8, size - 8], [8, size - 7], [8, size - 6], [8, size - 5], [8, size - 4], [8, size - 3], [8, size - 2], [8, size - 1]
+  ];
+  for (let i = 0; i < 15; i += 1) {
+    const bit = ((fmt >> (14 - i)) & 1) === 1;
+    mat[fCoords1[i][0]][fCoords1[i][1]] = bit;
+    mat[fCoords2[i][0]][fCoords2[i][1]] = bit;
+  }
+  return mat;
+}
+
+function renderQrSvg(text) {
+  const mat = generateQrMatrix(text);
+  const n = mat.length;
+  const pad = 2;
+  const vb = n + pad * 2;
+  let rects = `<rect width="${vb}" height="${vb}" rx="1.5" fill="#ffffff" stroke="#c99b32" stroke-width="0.45"/>`;
+  for (let r = 0; r < n; r += 1) {
+    for (let c = 0; c < n; c += 1) {
+      if (mat[r][c]) rects += `<rect x="${c + pad}" y="${r + pad}" width="1" height="1" fill="#093521"/>`;
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" shape-rendering="crispEdges">${rects}</svg>`;
+}
+
 function openCertificate(entry, seqNum = 1) {
   if (!entry) return;
   const year = new Date().getFullYear();
@@ -1667,15 +1854,23 @@ function openCertificate(entry, seqNum = 1) {
     year: "numeric"
   });
 
-  $("#cert-num-input").value = defaultNo;
   $("#cert-number").textContent = `No: ${defaultNo}`;
   $("#cert-name").textContent = entry.name || "-";
-  $("#cert-name-sign").textContent = entry.name || "-";
   $("#cert-school").textContent = entry.school || "-";
   $("#cert-score").textContent = String(entry.score ?? 0);
   $("#cert-predicate").textContent = getCertPredicate(entry.score);
   $("#cert-date").textContent = `Samarinda, ${dateStr}`;
-  $("#cert-signer-display").textContent = $("#cert-signer-input").value.trim() || "David Laksono";
+  $("#cert-signer-display").textContent = "David Laksono";
+
+  const certKey = (entry.username || entry.id || "").trim().toLowerCase();
+  const publicUrl = certKey
+    ? `https://ujian-pkl-rho.vercel.app/?cert=${encodeURIComponent(certKey)}`
+    : "https://ujian-pkl-rho.vercel.app/";
+  const qrWrap = $("#cert-qr-wrap");
+  if (qrWrap) {
+    qrWrap.innerHTML = renderQrSvg(publicUrl);
+    qrWrap.title = publicUrl;
+  }
 
   $("#cert-overlay").hidden = false;
   $("#btn-cert-print").focus();
@@ -1694,15 +1889,6 @@ $("#btn-view-cert").addEventListener("click", () => {
 });
 
 $("#btn-cert-close").addEventListener("click", closeCertificate);
-
-$("#cert-num-input").addEventListener("input", (e) => {
-  const val = e.target.value.trim();
-  $("#cert-number").textContent = val ? `No: ${val}` : "No: -";
-});
-
-$("#cert-signer-input").addEventListener("input", (e) => {
-  $("#cert-signer-display").textContent = e.target.value.trim() || "David Laksono";
-});
 
 $("#btn-cert-print").addEventListener("click", () => {
   let pageStyle = $("#cert-page-style");
@@ -1939,17 +2125,17 @@ async function downloadCertificatePng() {
     ctx.font = "600 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.fillText($("#cert-date").textContent.trim(), W / 2, 1002);
 
-    const sealSvg = $(".cert-seal svg");
+    const sealSvg = $("#cert-qr-wrap svg");
     if (sealSvg) {
       const sealImg = await svgElementToImage(sealSvg);
-      ctx.drawImage(sealImg, W / 2 - 86, 1034, 172, 192);
+      ctx.drawImage(sealImg, W / 2 - 96, 1028, 192, 192);
     }
 
     const leftX = W / 2 - 470;
     const rightX = W / 2 + 470;
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Peserta Uji Kompetensi", leftX, 1066);
+    ctx.fillText("Pembimbing Lapangan", leftX, 1066);
     ctx.fillText("Pimpinan", rightX, 1066);
 
     ctx.strokeStyle = "#093521";
@@ -1963,7 +2149,7 @@ async function downloadCertificatePng() {
 
     ctx.fillStyle = "#093521";
     ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText(recipientName, leftX, 1184);
+    ctx.fillText("Jefrianus Markus", leftX, 1184);
     ctx.fillText($("#cert-signer-display").textContent.trim(), rightX, 1184);
 
     ctx.fillStyle = "#3f5e4e";
@@ -1983,3 +2169,21 @@ async function downloadCertificatePng() {
 }
 
 $("#btn-cert-download").addEventListener("click", downloadCertificatePng);
+
+// Akses sertifikat publik melalui URL QR Code (?cert=username)
+(async function handlePublicCertLink() {
+  const certParam = new URLSearchParams(window.location.search).get("cert");
+  if (!certParam) return;
+  const target = certParam.trim().toLowerCase();
+  if (GOOGLE_SCRIPT_URL) await syncFromGoogleSheets();
+  const results = loadExamResults();
+  let idx = -1;
+  for (let i = results.length - 1; i >= 0; i -= 1) {
+    const r = results[i];
+    if ((r.username || "").toLowerCase() === target || (r.id || "").toLowerCase() === target) {
+      idx = i;
+      break;
+    }
+  }
+  if (idx >= 0) openCertificate(results[idx], idx + 1);
+})();

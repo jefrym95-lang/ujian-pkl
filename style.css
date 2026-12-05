@@ -1788,8 +1788,8 @@ body.exam-blurred .quiz-protected {
   padding: 12px 14px;
   margin-bottom: 14px;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  justify-content: flex-end;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
@@ -2057,9 +2057,16 @@ body.exam-blurred .quiz-protected {
   margin: 0 auto;
 }
 
+.cert-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
 .cert-seal svg {
-  width: 88px;
-  height: 98px;
+  width: 96px;
+  height: 96px;
   display: block;
 }
 
