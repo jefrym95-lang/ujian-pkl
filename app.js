@@ -1657,14 +1657,15 @@ function getCertPredicate(score) {
 }
 
 // Generator QR Code SVG murni JS (ISO 18004 Byte Mode, Level M, Versi 1-6)
+// [size, totalDataCap, numBlocks, blockDataLen, eccPerBlock, alignCoords]
 const QR_V_SPEC = [
   null,
-  [21, 16, 10, []],
-  [25, 28, 16, [6, 18]],
-  [29, 44, 26, [6, 22]],
-  [33, 64, 36, [6, 26]],
-  [37, 86, 48, [6, 30]],
-  [41, 108, 64, [6, 34]]
+  [21, 16, 1, 16, 10, []],
+  [25, 28, 1, 28, 16, [6, 18]],
+  [29, 44, 1, 44, 26, [6, 22]],
+  [33, 64, 2, 32, 18, [6, 26]],
+  [37, 86, 2, 43, 24, [6, 30]],
+  [41, 108, 4, 27, 16, [6, 34]]
 ];
 
 const QR_GF_EXP = new Uint8Array(512);
@@ -1712,7 +1713,7 @@ function generateQrMatrix(text) {
   while (ver <= 6 && bytes.length + 2 > QR_V_SPEC[ver][1]) ver += 1;
   if (ver > 6) ver = 6;
 
-  const [size, dataCap, eccPerBlock, align] = QR_V_SPEC[ver];
+  const [size, dataCap, blocks, blkLen, eccEach, align] = QR_V_SPEC[ver];
   const bits = [];
   const pushBits = (val, len) => {
     for (let i = len - 1; i >= 0; i -= 1) bits.push((val >> i) & 1);
@@ -1732,10 +1733,6 @@ function generateQrMatrix(text) {
     dataBytes[i] = p ? 0x11 : 0xec;
   }
 
-  // Versi 1-4 Level M: 1 blok; Versi 5-6 Level M: 2 blok sama besar
-  const blocks = ver <= 4 ? 1 : 2;
-  const blkLen = Math.floor(dataCap / blocks);
-  const eccEach = ver <= 4 ? eccPerBlock : eccPerBlock / 2;
   const dBlocks = [];
   const eBlocks = [];
   for (let b = 0; b < blocks; b += 1) {
@@ -1811,8 +1808,8 @@ function generateQrMatrix(text) {
     up = !up;
   }
 
-  // Format info Level M (00) + Mask 0 (000) -> BCH + mask 0x5412 = 0x5076 (101000001110110)
-  const fmt = 0x5076;
+  // Format info Level M (00) + Mask 0 (000) -> BCH + mask 0x5412 = 0x5412
+  const fmt = 0x5412;
   const fCoords1 = [
     [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
     [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]
@@ -1855,6 +1852,8 @@ function openCertificate(entry, seqNum = 1) {
   });
 
   $("#cert-number").textContent = `No: ${defaultNo}`;
+  $("#cert-toolbar-no").textContent = `No: ${defaultNo}`;
+  $("#cert-toolbar-name").textContent = entry.name || "-";
   $("#cert-name").textContent = entry.name || "-";
   $("#cert-school").textContent = entry.school || "-";
   $("#cert-score").textContent = String(entry.score ?? 0);
@@ -1862,10 +1861,7 @@ function openCertificate(entry, seqNum = 1) {
   $("#cert-date").textContent = `Samarinda, ${dateStr}`;
   $("#cert-signer-display").textContent = "David Laksono";
 
-  const certKey = (entry.username || entry.id || "").trim().toLowerCase();
-  const publicUrl = certKey
-    ? `https://ujian-pkl-rho.vercel.app/?cert=${encodeURIComponent(certKey)}`
-    : "https://ujian-pkl-rho.vercel.app/";
+  const publicUrl = `https://ujian-pkl-rho.vercel.app/?cert=${defaultNo}`;
   const qrWrap = $("#cert-qr-wrap");
   if (qrWrap) {
     qrWrap.innerHTML = renderQrSvg(publicUrl);
@@ -2170,17 +2166,19 @@ async function downloadCertificatePng() {
 
 $("#btn-cert-download").addEventListener("click", downloadCertificatePng);
 
-// Akses sertifikat publik melalui URL QR Code (?cert=username)
+// Akses sertifikat publik melalui URL QR Code (?cert=DZ/PKL/2026/001)
 (async function handlePublicCertLink() {
   const certParam = new URLSearchParams(window.location.search).get("cert");
   if (!certParam) return;
   const target = certParam.trim().toLowerCase();
   if (GOOGLE_SCRIPT_URL) await syncFromGoogleSheets();
   const results = loadExamResults();
+  const year = new Date().getFullYear();
   let idx = -1;
   for (let i = results.length - 1; i >= 0; i -= 1) {
     const r = results[i];
-    if ((r.username || "").toLowerCase() === target || (r.id || "").toLowerCase() === target) {
+    const no = `dz/pkl/${year}/${String(i + 1).padStart(3, "0")}`;
+    if (no === target || (r.id || "").toLowerCase() === target || (r.username || "").toLowerCase() === target) {
       idx = i;
       break;
     }

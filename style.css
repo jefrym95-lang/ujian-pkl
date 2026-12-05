@@ -1788,10 +1788,34 @@ body.exam-blurred .quiz-protected {
   padding: 12px 14px;
   margin-bottom: 14px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.cert-toolbar-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cert-info-badge {
+  font-family: Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0d442b;
+  background: #eef6f1;
+  border: 1px solid #c5dfd0;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.cert-info-name {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .cert-toolbar-fields {
