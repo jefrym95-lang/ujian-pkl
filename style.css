@@ -2069,7 +2069,7 @@ body.exam-blurred .quiz-protected {
   font-size: 0.86rem;
   font-weight: 600;
   color: #213d2f;
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 
 .cert-footer-grid {
@@ -2103,7 +2103,7 @@ body.exam-blurred .quiz-protected {
 
 .cert-sign-role {
   display: block;
-  margin-bottom: 56px;
+  margin-bottom: 32px;
 }
 
 .cert-sign strong,
@@ -2113,6 +2113,13 @@ body.exam-blurred .quiz-protected {
   font-size: 0.92rem;
   padding-bottom: 3px;
   border-bottom: 1.5px solid #093521;
+}
+
+.cert-sign-org {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.78rem;
+  color: #3f5e4e;
 }
 
 .cert-sign span,

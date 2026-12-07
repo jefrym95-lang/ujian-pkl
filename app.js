@@ -2168,19 +2168,24 @@ async function downloadCertificatePng() {
 
     ctx.fillStyle = "#093521";
     ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText(leftName, leftX, 1202);
-    ctx.fillText(rightName, rightX, 1202);
+    ctx.fillText(leftName, leftX, 1196);
+    ctx.fillText(rightName, rightX, 1196);
 
     const leftW = ctx.measureText(leftName).width;
     const rightW = ctx.measureText(rightName).width;
     ctx.strokeStyle = "#093521";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(leftX - leftW / 2, 1211);
-    ctx.lineTo(leftX + leftW / 2, 1211);
-    ctx.moveTo(rightX - rightW / 2, 1211);
-    ctx.lineTo(rightX + rightW / 2, 1211);
+    ctx.moveTo(leftX - leftW / 2, 1205);
+    ctx.lineTo(leftX + leftW / 2, 1205);
+    ctx.moveTo(rightX - rightW / 2, 1205);
+    ctx.lineTo(rightX + rightW / 2, 1205);
     ctx.stroke();
+
+    ctx.fillStyle = "#3f5e4e";
+    ctx.font = "500 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("Dooren'z Percetakan Samarinda", leftX, 1236);
+    ctx.fillText("Dooren'z Percetakan Samarinda", rightX, 1236);
 
     const safeName = recipientName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
     const link = document.createElement("a");
