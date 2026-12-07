@@ -1856,14 +1856,29 @@ function getCertificateNumber(entry, seqNum = 1) {
   return `${String(nextNum).padStart(3, "0")}.XII/04-DRZ.026`;
 }
 
-function openCertificate(entry, seqNum = 1) {
-  if (!entry) return;
-  const defaultNo = getCertificateNumber(entry, seqNum);
-  const dateStr = new Date().toLocaleDateString("id-ID", {
+function formatExamDate(finishedAt) {
+  let dt = null;
+  if (typeof finishedAt === "string" && finishedAt.trim()) {
+    const idMatch = finishedAt.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (idMatch) {
+      dt = new Date(Number(idMatch[3]), Number(idMatch[2]) - 1, Number(idMatch[1]));
+    } else {
+      const parsed = new Date(finishedAt);
+      if (!Number.isNaN(parsed.getTime())) dt = parsed;
+    }
+  }
+  if (!dt) dt = new Date();
+  return dt.toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
     year: "numeric"
   });
+}
+
+function openCertificate(entry, seqNum = 1) {
+  if (!entry) return;
+  const defaultNo = getCertificateNumber(entry, seqNum);
+  const dateStr = formatExamDate(entry.finishedAt);
 
   $("#cert-number").textContent = `No: ${defaultNo}`;
   $("#cert-toolbar-no").textContent = `No: ${defaultNo}`;
@@ -2143,29 +2158,29 @@ async function downloadCertificatePng() {
 
     const leftX = W / 2 - 470;
     const rightX = W / 2 + 470;
+    const leftName = "Jefrianus Markus";
+    const rightName = $("#cert-signer-display").textContent.trim();
+
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.fillText("Pembimbing Lapangan", leftX, 1066);
     ctx.fillText("Pimpinan", rightX, 1066);
 
+    ctx.fillStyle = "#093521";
+    ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText(leftName, leftX, 1202);
+    ctx.fillText(rightName, rightX, 1202);
+
+    const leftW = ctx.measureText(leftName).width;
+    const rightW = ctx.measureText(rightName).width;
     ctx.strokeStyle = "#093521";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(leftX - 180, 1146);
-    ctx.lineTo(leftX + 180, 1146);
-    ctx.moveTo(rightX - 180, 1146);
-    ctx.lineTo(rightX + 180, 1146);
+    ctx.moveTo(leftX - leftW / 2, 1211);
+    ctx.lineTo(leftX + leftW / 2, 1211);
+    ctx.moveTo(rightX - rightW / 2, 1211);
+    ctx.lineTo(rightX + rightW / 2, 1211);
     ctx.stroke();
-
-    ctx.fillStyle = "#093521";
-    ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Jefrianus Markus", leftX, 1184);
-    ctx.fillText($("#cert-signer-display").textContent.trim(), rightX, 1184);
-
-    ctx.fillStyle = "#3f5e4e";
-    ctx.font = "500 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Dooren'z Percetakan Samarinda", leftX, 1216);
-    ctx.fillText("Dooren'z Percetakan Samarinda", rightX, 1216);
 
     const safeName = recipientName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
     const link = document.createElement("a");

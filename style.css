@@ -2101,18 +2101,18 @@ body.exam-blurred .quiz-protected {
   color: #213d2f;
 }
 
-.cert-sign-line {
-  height: 30px;
-  border-bottom: 1.5px solid #093521;
-  width: 210px;
-  margin: 0 auto 4px;
+.cert-sign-role {
+  display: block;
+  margin-bottom: 56px;
 }
 
 .cert-sign strong,
 .cert-sign-left strong {
-  display: block;
+  display: inline-block;
   color: #093521;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid #093521;
 }
 
 .cert-sign span,
