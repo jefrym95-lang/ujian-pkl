@@ -1840,11 +1840,25 @@ function renderQrSvg(text) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" shape-rendering="crispEdges">${rects}</svg>`;
 }
 
+const CUSTOM_CERT_NUMBERS = {
+  pretest02: "005.XII/04-DRZ.026",
+  pretest07: "007.XII/04-DRZ.026",
+  pretest01: "008.XII/04-DRZ.026",
+  pretest03: "009.XII/04-DRZ.026",
+  pretest05: "010.XII/04-DRZ.026",
+  pretest04: "011.XII/04-DRZ.026"
+};
+
+function getCertificateNumber(entry, seqNum = 1) {
+  const uname = (entry?.username || "").trim().toLowerCase();
+  if (uname && CUSTOM_CERT_NUMBERS[uname]) return CUSTOM_CERT_NUMBERS[uname];
+  const nextNum = Math.max(12, Number(seqNum) + 5);
+  return `${String(nextNum).padStart(3, "0")}.XII/04-DRZ.026`;
+}
+
 function openCertificate(entry, seqNum = 1) {
   if (!entry) return;
-  const year = new Date().getFullYear();
-  const padded = String(seqNum).padStart(3, "0");
-  const defaultNo = `DZ/PKL/${year}/${padded}`;
+  const defaultNo = getCertificateNumber(entry, seqNum);
   const dateStr = new Date().toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -2166,18 +2180,17 @@ async function downloadCertificatePng() {
 
 $("#btn-cert-download").addEventListener("click", downloadCertificatePng);
 
-// Akses sertifikat publik melalui URL QR Code (?cert=DZ/PKL/2026/001)
+// Akses sertifikat publik melalui URL QR Code (?cert=005.XII/04-DRZ.026)
 (async function handlePublicCertLink() {
   const certParam = new URLSearchParams(window.location.search).get("cert");
   if (!certParam) return;
   const target = certParam.trim().toLowerCase();
   if (GOOGLE_SCRIPT_URL) await syncFromGoogleSheets();
   const results = loadExamResults();
-  const year = new Date().getFullYear();
   let idx = -1;
   for (let i = results.length - 1; i >= 0; i -= 1) {
     const r = results[i];
-    const no = `dz/pkl/${year}/${String(i + 1).padStart(3, "0")}`;
+    const no = getCertificateNumber(r, i + 1).toLowerCase();
     if (no === target || (r.id || "").toLowerCase() === target || (r.username || "").toLowerCase() === target) {
       idx = i;
       break;
