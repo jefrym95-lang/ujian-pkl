@@ -2445,38 +2445,58 @@ body.exam-blurred .quiz-protected {
 .cert-back-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: 0.77rem;
   background: rgba(255, 255, 255, 0.94);
 }
 
 .cert-back-table th,
 .cert-back-table td {
   border: 1px solid #d5e2da;
-  padding: 6px 10px;
+  padding: 5px 9px;
   text-align: left;
 }
 
 .cert-back-table thead th {
   background: #093521;
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .cert-back-table td:first-child,
 .cert-back-table th:first-child {
-  width: 38px;
+  width: 34px;
   text-align: center;
 }
 
 .cert-back-table td:nth-child(3),
+.cert-back-table th:nth-child(3) {
+  width: 112px;
+  text-align: center;
+  font-weight: 600;
+}
+
 .cert-back-table td:nth-child(4),
-.cert-back-table th:nth-child(3),
-.cert-back-table th:nth-child(4) {
-  width: 120px;
+.cert-back-table td:nth-child(5),
+.cert-back-table th:nth-child(4),
+.cert-back-table th:nth-child(5) {
+  width: 78px;
   text-align: center;
   font-weight: 700;
+}
+
+.cb-ind {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 400;
+  color: #526b5d;
+  line-height: 1.25;
+}
+
+.cert-back-table small {
+  font-weight: 400;
+  opacity: 0.85;
 }
 
 .cert-back-table .cb-subrow td {

@@ -1957,14 +1957,23 @@ function openCertificate(entry, seqNum = 1) {
 
   if (pen) {
     const calc = calculatePenilaianMetrics(pen, cbtScore);
+    const pt = (val, totalWeight) => (Math.round(Number(val || 0) * totalWeight * 10) / 10).toFixed(1);
     $("#cb-soft").textContent = String(pen.soft_skill ?? 0);
+    $("#cb-soft-pt").textContent = pt(pen.soft_skill, 0.16);
     $("#cb-norma").textContent = String(pen.norma_pos_k3lh ?? 0);
+    $("#cb-norma-pt").textContent = pt(pen.norma_pos_k3lh, 0.16);
     $("#cb-teknis").textContent = String(pen.kompetensi_teknis ?? 0);
+    $("#cb-teknis-pt").textContent = pt(pen.kompetensi_teknis, 0.20);
     $("#cb-bisnis").textContent = String(pen.alur_bisnis ?? 0);
+    $("#cb-bisnis-pt").textContent = pt(pen.alur_bisnis, 0.08);
     $("#cb-disiplin").textContent = String(pen.kedisiplinan ?? 0);
+    $("#cb-disiplin-pt").textContent = pt(pen.kedisiplinan, 0.12);
     $("#cb-teliti").textContent = String(pen.ketelitian ?? 0);
+    $("#cb-teliti-pt").textContent = pt(pen.ketelitian, 0.08);
     $("#cb-praktik").textContent = String(calc.praktik);
+    $("#cb-praktik-pt").textContent = pt(calc.praktik, 0.80);
     $("#cb-cbt").textContent = String(cbtScore);
+    $("#cb-cbt-pt").textContent = pt(cbtScore, 0.20);
     $("#cb-akhir").textContent = String(calc.nilai_akhir);
     $("#cb-predikat").textContent = calc.predikat;
     $("#cb-sakit").textContent = String(pen.sakit ?? 0);
@@ -1972,10 +1981,16 @@ function openCertificate(entry, seqNum = 1) {
     $("#cb-alpa").textContent = String(pen.alpa ?? 0);
     $("#cb-desc").textContent = `Catatan Pembimbing: ${pen.deskripsi || "-"}`;
   } else {
-    ["#cb-soft", "#cb-norma", "#cb-teknis", "#cb-bisnis", "#cb-disiplin", "#cb-teliti", "#cb-praktik"].forEach((id) => {
+    [
+      "#cb-soft", "#cb-soft-pt", "#cb-norma", "#cb-norma-pt",
+      "#cb-teknis", "#cb-teknis-pt", "#cb-bisnis", "#cb-bisnis-pt",
+      "#cb-disiplin", "#cb-disiplin-pt", "#cb-teliti", "#cb-teliti-pt",
+      "#cb-praktik", "#cb-praktik-pt"
+    ].forEach((id) => {
       $(id).textContent = "-";
     });
     $("#cb-cbt").textContent = String(cbtScore);
+    $("#cb-cbt-pt").textContent = (Math.round(cbtScore * 0.2 * 10) / 10).toFixed(1);
     $("#cb-akhir").textContent = "-";
     $("#cb-predikat").textContent = "Belum Dinilai";
     $("#cb-sakit").textContent = "0";
@@ -2359,16 +2374,16 @@ async function downloadCertificateBackPng() {
       ctx.fillText(val, ix, 288);
     });
 
-    // Tabel Nilai
+    // Tabel Nilai (5 kolom: No, Komponen & Indikator, Bobot, Nilai, Poin)
     const rows = [
-      ["1", "Soft Skill Dunia Kerja", "20% Praktik", $("#cb-soft").textContent.trim(), false],
-      ["2", "Norma, POS, & K3LH", "20% Praktik", $("#cb-norma").textContent.trim(), false],
-      ["3", "Kompetensi Teknis Helper", "25% Praktik", $("#cb-teknis").textContent.trim(), false],
-      ["4", "Alur Bisnis & Wawasan Wirausaha", "10% Praktik", $("#cb-bisnis").textContent.trim(), false],
-      ["5", "Kedisiplinan, Kehadiran, & Etos Kerja", "15% Praktik", $("#cb-disiplin").textContent.trim(), false],
-      ["6", "Ketelitian, Kerapian, & Kecekatan Kerja", "10% Praktik", $("#cb-teliti").textContent.trim(), false],
-      ["", "Rata-Rata Nilai Praktik Lapangan (Bobot 80%)", "80%", $("#cb-praktik").textContent.trim(), true],
-      ["", "Nilai Ujian Kompetensi CBT (Bobot 20%)", "20%", $("#cb-cbt").textContent.trim(), true]
+      ["1", "Soft Skill Dunia Kerja (Komunikasi, tim, inisiatif & etika)", "16%", $("#cb-soft").textContent.trim(), $("#cb-soft-pt").textContent.trim(), false],
+      ["2", "Norma, POS, & K3LH (SOP, keselamatan & kebersihan area)", "16%", $("#cb-norma").textContent.trim(), $("#cb-norma-pt").textContent.trim(), false],
+      ["3", "Kompetensi Teknis Helper (Bahan, finishing, sortir & operator)", "20%", $("#cb-teknis").textContent.trim(), $("#cb-teknis-pt").textContent.trim(), false],
+      ["4", "Alur Bisnis & Wawasan Wirausaha (Order hingga serah terima)", "8%", $("#cb-bisnis").textContent.trim(), $("#cb-bisnis-pt").textContent.trim(), false],
+      ["5", "Kedisiplinan, Kehadiran, & Etos Kerja (Waktu & konsistensi)", "12%", $("#cb-disiplin").textContent.trim(), $("#cb-disiplin-pt").textContent.trim(), false],
+      ["6", "Ketelitian, Kerapian, & Kecekatan Kerja (Akurasi & kecepatan)", "8%", $("#cb-teliti").textContent.trim(), $("#cb-teliti-pt").textContent.trim(), false],
+      ["", "Rata-Rata Nilai Praktik Lapangan (Bobot 80%)", "80%", $("#cb-praktik").textContent.trim(), $("#cb-praktik-pt").textContent.trim(), true],
+      ["", "Nilai Ujian Kompetensi CBT (Bobot 20%)", "20%", $("#cb-cbt").textContent.trim(), $("#cb-cbt-pt").textContent.trim(), true]
     ];
 
     const tX = 110;
@@ -2381,15 +2396,16 @@ async function downloadCertificateBackPng() {
     ctx.fillStyle = "#ffffff";
     ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("NO", tX + 55, tY + 37);
+    ctx.fillText("NO", tX + 50, tY + 37);
     ctx.textAlign = "left";
-    ctx.fillText("KOMPONEN & ASPEK PENILAIAN", tX + 130, tY + 37);
+    ctx.fillText("KOMPONEN & ASPEK PENILAIAN", tX + 110, tY + 37);
     ctx.textAlign = "center";
-    ctx.fillText("BOBOT", tX + tW - 360, tY + 37);
-    ctx.fillText("NILAI", tX + tW - 120, tY + 37);
+    ctx.fillText("BOBOT", tX + tW - 430, tY + 37);
+    ctx.fillText("NILAI", tX + tW - 250, tY + 37);
+    ctx.fillText("POIN", tX + tW - 95, tY + 37);
     tY += rowH;
 
-    rows.forEach(([no, label, bobot, val, isSub]) => {
+    rows.forEach(([no, label, bobot, val, ptVal, isSub]) => {
       ctx.fillStyle = isSub ? "#f5f9f6" : "#ffffff";
       ctx.fillRect(tX, tY, tW, rowH);
       ctx.strokeStyle = "#d5e2da";
@@ -2397,27 +2413,28 @@ async function downloadCertificateBackPng() {
       ctx.strokeRect(tX, tY, tW, rowH);
 
       ctx.fillStyle = "#093521";
-      ctx.font = `${isSub ? "700" : "500"} 23px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif`;
+      ctx.font = `${isSub ? "700" : "500"} 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif`;
       ctx.textAlign = "center";
-      if (no) ctx.fillText(no, tX + 55, tY + 37);
+      if (no) ctx.fillText(no, tX + 50, tY + 37);
       ctx.textAlign = "left";
-      ctx.fillText(label, tX + (no ? 130 : 32), tY + 37);
+      ctx.fillText(label, tX + (no ? 110 : 30), tY + 37);
       ctx.textAlign = "center";
-      ctx.font = "700 23px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-      ctx.fillText(bobot, tX + tW - 360, tY + 37);
-      ctx.fillText(val, tX + tW - 120, tY + 37);
+      ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(bobot, tX + tW - 430, tY + 37);
+      ctx.fillText(val, tX + tW - 250, tY + 37);
+      ctx.fillText(ptVal, tX + tW - 95, tY + 37);
       tY += rowH;
     });
 
     ctx.fillStyle = "#0d442b";
     ctx.fillRect(tX, tY, tW, 64);
     ctx.fillStyle = "#f3df9b";
-    ctx.font = "800 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.font = "800 25px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("Nilai Akhir Gabungan & Predikat", tX + 32, tY + 42);
+    ctx.fillText("Nilai Akhir Gabungan & Predikat", tX + 30, tY + 42);
     ctx.textAlign = "center";
-    ctx.fillText($("#cb-predikat").textContent.trim(), tX + tW - 360, tY + 42);
-    ctx.fillText($("#cb-akhir").textContent.trim(), tX + tW - 120, tY + 42);
+    ctx.fillText($("#cb-predikat").textContent.trim(), tX + tW - 340, tY + 42);
+    ctx.fillText($("#cb-akhir").textContent.trim(), tX + tW - 95, tY + 42);
 
     // Kehadiran, Catatan, & TTD
     const botY = 980;
