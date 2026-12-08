@@ -2048,7 +2048,7 @@ $("#btn-cert-print").addEventListener("click", () => {
   if (!pageStyle) {
     pageStyle = document.createElement("style");
     pageStyle.id = "cert-page-style";
-    pageStyle.textContent = "@media print { @page { size: A4 landscape; margin: 6mm; } }";
+    pageStyle.textContent = "@media print { @page { size: A4 landscape; margin: 0; } }";
     document.head.appendChild(pageStyle);
   }
   document.body.classList.add("printing-cert");
@@ -2462,8 +2462,8 @@ async function downloadCertificateBackPng() {
     ctx.fillText($("#cb-predikat").textContent.trim(), tX + tW - 340, tY + 42);
     ctx.fillText($("#cb-akhir").textContent.trim(), tX + tW - 95, tY + 42);
 
-    // Kehadiran, Catatan, & TTD
-    const botY = 980;
+    // Kehadiran, Catatan, & TTD (sejajar rata kiri-kanan di bagian bawah)
+    const botY = 1132;
     ctx.textAlign = "left";
     ctx.fillStyle = "#093521";
     ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
@@ -2471,27 +2471,27 @@ async function downloadCertificateBackPng() {
     ctx.fillText(attText, 110, botY);
     ctx.fillStyle = "#213d2f";
     ctx.font = "500 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    drawWrappedText(ctx, $("#cb-desc").textContent.trim(), 660, botY + 44, 1100, 32);
+    drawWrappedText(ctx, $("#cb-desc").textContent.trim(), 110, botY + 42, 1160, 32);
 
     const signX = W - 320;
     ctx.textAlign = "center";
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Pembimbing Lapangan", signX, 1020);
+    ctx.fillText("Pembimbing Lapangan", signX, 1044);
     ctx.fillStyle = "#093521";
     ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     const sName = "Jefrianus Markus";
-    ctx.fillText(sName, signX, 1152);
+    ctx.fillText(sName, signX, 1168);
     const sW = ctx.measureText(sName).width;
     ctx.strokeStyle = "#093521";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(signX - sW / 2, 1161);
-    ctx.lineTo(signX + sW / 2, 1161);
+    ctx.moveTo(signX - sW / 2, 1177);
+    ctx.lineTo(signX + sW / 2, 1177);
     ctx.stroke();
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Dooren'z Percetakan Samarinda", signX, 1192);
+    ctx.fillText("Dooren'z Percetakan Samarinda", signX, 1208);
 
     const safeName = $("#cert-back-name").textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
     const link = document.createElement("a");
