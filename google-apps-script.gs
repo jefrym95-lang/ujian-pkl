@@ -24,7 +24,7 @@ const HEADERS_PENILAIAN = [
   "id", "username", "name", "school",
   "soft_skill", "norma_pos_k3lh", "kompetensi_teknis", "alur_bisnis", "kedisiplinan", "ketelitian",
   "score_ujian", "nilai_akhir", "predikat",
-  "sakit", "izin", "alpa", "deskripsi", "updatedAt"
+  "sakit", "izin", "alpa", "deskripsi", "updatedAt", "total_hari"
 ];
 
 function doGet(e) {
@@ -121,7 +121,8 @@ function doPost(e) {
         Number(p.izin || 0),
         Number(p.alpa || 0),
         String(p.deskripsi || ""),
-        String(p.updatedAt || new Date().toLocaleString("id-ID"))
+        String(p.updatedAt || new Date().toLocaleString("id-ID")),
+        Number(p.total_hari || 0)
       ]);
       return jsonResponse_({ ok: true });
     }
@@ -147,6 +148,8 @@ function getOrCreateSheet_(ss, name, headers) {
   } else if (sheet.getLastRow() === 0) {
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+  } else if (sheet.getLastColumn() < headers.length) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
   }
   return sheet;
 }

@@ -941,6 +941,8 @@
               <div class="cert-back-notes">
                 <div class="cb-att-row">
                   <span>Kehadiran —</span>
+                  <strong>Total: <em id="cb-total-hari">-</em></strong>
+                  <strong>Hadir: <em id="cb-hadir">-</em></strong>
                   <strong>Sakit: <em id="cb-sakit">0</em></strong>
                   <strong>Izin: <em id="cb-izin">0</em></strong>
                   <strong>Alpa: <em id="cb-alpa">0</em></strong>
@@ -1037,6 +1039,10 @@
         <h3 class="pn-section-title">Rekap Kehadiran &amp; Catatan Pembimbing</h3>
         <div class="penilaian-attendance">
           <label class="pn-field">
+            <span>Total Hari PKL</span>
+            <input type="number" id="pn-total-hari" min="0" max="365" value="0" />
+          </label>
+          <label class="pn-field">
             <span>Sakit (hari)</span>
             <input type="number" id="pn-sakit" min="0" max="365" value="0" />
           </label>
@@ -1049,6 +1055,7 @@
             <input type="number" id="pn-alpa" min="0" max="365" value="0" />
           </label>
         </div>
+        <p id="pn-att-summary" class="pn-att-summary">Isi Total Hari PKL untuk menghitung persentase Hadir, Sakit, Izin, &amp; Alpa.</p>
 
         <label class="pn-field pn-desc-field">
           <span>Catatan / Deskripsi Penilai</span>

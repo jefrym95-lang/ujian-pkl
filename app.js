@@ -1236,6 +1236,27 @@ function calculatePenilaianMetrics(vals, scoreUjian) {
   };
 }
 
+function getAttendanceStats(pen) {
+  const totalHari = Math.max(0, Number(pen?.total_hari || 0));
+  const sakit = Math.max(0, Number(pen?.sakit || 0));
+  const izin = Math.max(0, Number(pen?.izin || 0));
+  const alpa = Math.max(0, Number(pen?.alpa || 0));
+  const hadir = totalHari > 0 ? Math.max(0, totalHari - sakit - izin - alpa) : 0;
+  const fmtPct = (n) => (totalHari > 0 ? `${(Math.round((n / totalHari) * 1000) / 10).toFixed(1)}%` : "-");
+  const fmtItem = (n) => (totalHari > 0 ? `${n} (${fmtPct(n)})` : String(n));
+  return {
+    totalHari,
+    hadir,
+    sakit,
+    izin,
+    alpa,
+    hadirText: totalHari > 0 ? `${hadir} (${fmtPct(hadir)})` : "-",
+    sakitText: fmtItem(sakit),
+    izinText: fmtItem(izin),
+    alpaText: fmtItem(alpa)
+  };
+}
+
 function renderPklAccounts() {
   const list = loadPklAccounts();
   const tbody = $("#admin-pkl-tbody");
@@ -1976,9 +1997,12 @@ function openCertificate(entry, seqNum = 1) {
     $("#cb-cbt-pt").textContent = pt(cbtScore, 0.20);
     $("#cb-akhir").textContent = String(calc.nilai_akhir);
     $("#cb-predikat").textContent = calc.predikat;
-    $("#cb-sakit").textContent = String(pen.sakit ?? 0);
-    $("#cb-izin").textContent = String(pen.izin ?? 0);
-    $("#cb-alpa").textContent = String(pen.alpa ?? 0);
+    const att = getAttendanceStats(pen);
+    $("#cb-total-hari").textContent = att.totalHari > 0 ? `${att.totalHari} hr` : "-";
+    $("#cb-hadir").textContent = att.hadirText;
+    $("#cb-sakit").textContent = att.sakitText;
+    $("#cb-izin").textContent = att.izinText;
+    $("#cb-alpa").textContent = att.alpaText;
     $("#cb-desc").textContent = `Catatan Pembimbing: ${pen.deskripsi || "-"}`;
   } else {
     [
@@ -1993,6 +2017,8 @@ function openCertificate(entry, seqNum = 1) {
     $("#cb-cbt-pt").textContent = (Math.round(cbtScore * 0.2 * 10) / 10).toFixed(1);
     $("#cb-akhir").textContent = "-";
     $("#cb-predikat").textContent = "Belum Dinilai";
+    $("#cb-total-hari").textContent = "-";
+    $("#cb-hadir").textContent = "-";
     $("#cb-sakit").textContent = "0";
     $("#cb-izin").textContent = "0";
     $("#cb-alpa").textContent = "0";
@@ -2441,7 +2467,7 @@ async function downloadCertificateBackPng() {
     ctx.textAlign = "left";
     ctx.fillStyle = "#093521";
     ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    const attText = `Kehadiran — Sakit: ${$("#cb-sakit").textContent}   Izin: ${$("#cb-izin").textContent}   Alpa: ${$("#cb-alpa").textContent}`;
+    const attText = `Kehadiran — Total: ${$("#cb-total-hari").textContent}  Hadir: ${$("#cb-hadir").textContent}  Sakit: ${$("#cb-sakit").textContent}  Izin: ${$("#cb-izin").textContent}  Alpa: ${$("#cb-alpa").textContent}`;
     ctx.fillText(attText, 110, botY);
     ctx.fillStyle = "#213d2f";
     ctx.font = "500 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
@@ -2520,6 +2546,15 @@ function updatePenilaianLivePreview() {
   $("#pn-predikat-val").textContent = calc.predikat;
   const evalName = $("#pn-evaluator").value.trim();
   $("#pn-sign-evaluator").textContent = evalName || "Jefrianus Markus";
+  const att = getAttendanceStats({
+    total_hari: $("#pn-total-hari").value,
+    sakit: $("#pn-sakit").value,
+    izin: $("#pn-izin").value,
+    alpa: $("#pn-alpa").value
+  });
+  $("#pn-att-summary").textContent = att.totalHari > 0
+    ? `Total ${att.totalHari} hari — Hadir: ${att.hadirText} • Sakit: ${att.sakitText} • Izin: ${att.izinText} • Alpa: ${att.alpaText}`
+    : "Isi Total Hari PKL untuk menghitung persentase Hadir, Sakit, Izin, & Alpa.";
   return calc;
 }
 
@@ -2537,6 +2572,7 @@ function loadPenilaianIntoForm(username) {
   $("#pn-bisnis").value = existing ? String(existing.alur_bisnis ?? "") : "";
   $("#pn-disiplin").value = existing ? String(existing.kedisiplinan ?? "") : "";
   $("#pn-teliti").value = existing ? String(existing.ketelitian ?? "") : "";
+  $("#pn-total-hari").value = existing ? String(existing.total_hari ?? 0) : "0";
   $("#pn-sakit").value = existing ? String(existing.sakit ?? 0) : "0";
   $("#pn-izin").value = existing ? String(existing.izin ?? 0) : "0";
   $("#pn-alpa").value = existing ? String(existing.alpa ?? 0) : "0";
@@ -2564,7 +2600,7 @@ $("#penilaian-student-select").addEventListener("change", (e) => {
   loadPenilaianIntoForm(e.target.value);
 });
 
-["#pn-soft-skill", "#pn-norma", "#pn-teknis", "#pn-bisnis", "#pn-disiplin", "#pn-teliti", "#pn-evaluator"].forEach((sel) => {
+["#pn-soft-skill", "#pn-norma", "#pn-teknis", "#pn-bisnis", "#pn-disiplin", "#pn-teliti", "#pn-evaluator", "#pn-total-hari", "#pn-sakit", "#pn-izin", "#pn-alpa"].forEach((sel) => {
   $(sel).addEventListener("input", updatePenilaianLivePreview);
 });
 
@@ -2614,6 +2650,7 @@ $("#penilaian-form").addEventListener("submit", async (e) => {
     score_ujian: cbt,
     nilai_akhir: calc.nilai_akhir,
     predikat: calc.predikat,
+    total_hari: Number($("#pn-total-hari").value || 0),
     sakit: Number($("#pn-sakit").value || 0),
     izin: Number($("#pn-izin").value || 0),
     alpa: Number($("#pn-alpa").value || 0),
