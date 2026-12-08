@@ -629,6 +629,7 @@
             <p id="admin-sync-status" class="muted small">Mode lokal (localStorage). Menghapus baris nilai siswa akan mengizinkan akun tersebut ujian ulang 1x.</p>
           </div>
           <div class="admin-actions">
+            <button type="button" id="btn-copy-penilaian-link" class="btn btn-outline btn-sm">Salin Link Penilaian Karyawan</button>
             <button type="button" id="btn-admin-refresh" class="btn btn-outline btn-sm">Muat Ulang Data</button>
             <button type="button" id="btn-admin-print" class="btn btn-primary btn-sm">Cetak / Print Nilai</button>
             <button type="button" id="btn-admin-clear" class="btn btn-outline btn-sm">Hapus Semua</button>
@@ -740,8 +741,9 @@
           <strong class="cert-info-name" id="cert-toolbar-name">Nama Peserta</strong>
         </div>
         <div class="cert-toolbar-actions">
-          <button type="button" id="btn-cert-download" class="btn btn-primary btn-sm">Download PNG</button>
-          <button type="button" id="btn-cert-print" class="btn btn-cert btn-sm">Cetak / Simpan PDF</button>
+          <button type="button" id="btn-cert-download" class="btn btn-primary btn-sm">Download PNG (Depan)</button>
+          <button type="button" id="btn-cert-download-back" class="btn btn-outline btn-sm">Download PNG (Belakang)</button>
+          <button type="button" id="btn-cert-print" class="btn btn-cert btn-sm">Cetak / Simpan PDF (2 Hal.)</button>
           <button type="button" id="btn-cert-close" class="btn btn-outline btn-sm">Tutup</button>
         </div>
       </div>
@@ -845,7 +847,193 @@
             </footer>
           </div>
         </section>
+
+        <!-- Halaman 2 (Belakang Sertifikat): Transkrip Nilai Praktik & Ujian PKL -->
+        <section id="cert-back-sheet" class="cert-sheet cert-back-sheet" aria-label="Halaman Belakang Sertifikat — Daftar Nilai PKL">
+          <svg class="cert-bg-svg" viewBox="0 0 1000 707" preserveAspectRatio="none" aria-hidden="true">
+            <rect width="1000" height="707" fill="#fbfaf5" />
+            <path d="M0 0 H110 C62 18, 28 54, 0 105 Z" fill="#0d442b" opacity="0.92" />
+            <path d="M1000 707 H890 C938 689, 972 653, 1000 602 Z" fill="#0d442b" opacity="0.92" />
+            <rect x="20" y="20" width="960" height="667" fill="none" stroke="#c99b32" stroke-width="2" />
+          </svg>
+
+          <div class="cert-back-content">
+            <header class="cert-back-header">
+              <div>
+                <span class="cert-back-kicker">DAFTAR NILAI PRAKTIK KERJA LAPANGAN (PKL)</span>
+                <h3>DOOREN'Z PERCETAKAN SAMARINDA</h3>
+              </div>
+              <div class="cert-no" id="cert-back-no">No: DZ/PKL/2026/001</div>
+            </header>
+
+            <div class="cert-back-student">
+              <div><span>Nama Peserta:</span> <strong id="cert-back-name">-</strong></div>
+              <div><span>Kelas / Sekolah:</span> <strong id="cert-back-school">-</strong></div>
+              <div><span>Tanggal Penilaian:</span> <strong id="cert-back-date">-</strong></div>
+            </div>
+
+            <table class="cert-back-table">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Komponen &amp; Aspek Penilaian</th>
+                  <th>Bobot</th>
+                  <th>Nilai</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>Soft Skill Dunia Kerja</td><td>20% Praktik</td><td id="cb-soft">-</td></tr>
+                <tr><td>2</td><td>Norma, POS, &amp; K3LH</td><td>20% Praktik</td><td id="cb-norma">-</td></tr>
+                <tr><td>3</td><td>Kompetensi Teknis Helper</td><td>25% Praktik</td><td id="cb-teknis">-</td></tr>
+                <tr><td>4</td><td>Alur Bisnis &amp; Wawasan Wirausaha</td><td>10% Praktik</td><td id="cb-bisnis">-</td></tr>
+                <tr><td>5</td><td>Kedisiplinan, Kehadiran, &amp; Etos Kerja</td><td>15% Praktik</td><td id="cb-disiplin">-</td></tr>
+                <tr><td>6</td><td>Ketelitian, Kerapian, &amp; Kecekatan Kerja</td><td>10% Praktik</td><td id="cb-teliti">-</td></tr>
+                <tr class="cb-subrow"><td colspan="2">Rata-Rata Nilai Praktik Lapangan (Bobot 80%)</td><td>80%</td><td id="cb-praktik">-</td></tr>
+                <tr class="cb-subrow"><td colspan="2">Nilai Ujian Kompetensi CBT (Bobot 20%)</td><td>20%</td><td id="cb-cbt">-</td></tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="2">Nilai Akhir Gabungan &amp; Predikat</th>
+                  <th id="cb-predikat">-</th>
+                  <th id="cb-akhir">-</th>
+                </tr>
+              </tfoot>
+            </table>
+
+            <div class="cert-back-bottom">
+              <div class="cert-back-notes">
+                <div class="cb-att-row">
+                  <span>Kehadiran —</span>
+                  <strong>Sakit: <em id="cb-sakit">0</em></strong>
+                  <strong>Izin: <em id="cb-izin">0</em></strong>
+                  <strong>Alpa: <em id="cb-alpa">0</em></strong>
+                </div>
+                <p id="cb-desc" class="cb-desc">Catatan Pembimbing: -</p>
+              </div>
+              <div class="cert-back-sign">
+                <span class="cb-sign-role">Pembimbing Lapangan</span>
+                <strong id="cb-sign-name">Jefrianus Markus</strong>
+                <span class="cb-sign-org">Dooren'z Percetakan Samarinda</span>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
+    </div>
+  </div>
+
+  <!-- Overlay Form & Lembar Cetak Penilaian Praktik PKL (Admin & Link Publik Karyawan) -->
+  <div id="penilaian-overlay" class="cert-overlay" role="dialog" aria-modal="true" aria-labelledby="penilaian-heading" hidden>
+    <div class="penilaian-modal-wrap">
+      <div class="cert-toolbar no-print">
+        <div class="cert-toolbar-info">
+          <span class="cert-info-badge">Penilaian Karyawan / Pembimbing</span>
+          <strong id="penilaian-heading" class="cert-info-name">Lembar Nilai Praktik Helper (80% Praktik + 20% Ujian CBT)</strong>
+        </div>
+        <div class="cert-toolbar-actions">
+          <button type="button" id="btn-penilaian-print" class="btn btn-cert btn-sm">Cetak / PDF Lembar Nilai</button>
+          <button type="button" id="btn-penilaian-close" class="btn btn-outline btn-sm">Tutup</button>
+        </div>
+      </div>
+
+      <form id="penilaian-form" class="penilaian-sheet">
+        <div class="print-only-header">
+          <img src="logo-doorenz.jpg" alt="Logo Dooren'z" class="print-logo" />
+          <div>
+            <h2>DOOREN'Z PERCETAKAN SAMARINDA</h2>
+            <p>Jl. Bukit Salam Gg. Anugrah • Lembar Penilaian Praktik Kerja Lapangan (PKL)</p>
+            <p id="penilaian-print-date" class="small"></p>
+          </div>
+        </div>
+
+        <div class="penilaian-head-grid">
+          <label class="pn-field">
+            <span>Pilih Peserta PKL</span>
+            <select id="penilaian-student-select" required></select>
+          </label>
+          <label class="pn-field">
+            <span>Nama Penilai / Karyawan</span>
+            <input type="text" id="pn-evaluator" placeholder="Contoh: Jefrianus / Karyawan Produksi" maxlength="60" />
+          </label>
+        </div>
+
+        <div class="penilaian-meta-bar" id="penilaian-student-meta">
+          <span>Kelas/Sekolah: <strong id="pn-school-display">-</strong></span>
+          <span>Skor Ujian CBT (20%): <strong id="pn-cbt-inline">0</strong></span>
+        </div>
+
+        <h3 class="pn-section-title">Aspek Penilaian Praktik Helper (Skala 0 – 100)</h3>
+        <div class="penilaian-grid">
+          <label class="pn-field">
+            <span>1. Soft Skill Dunia Kerja <em>(20% praktik)</em></span>
+            <input type="number" id="pn-soft-skill" min="0" max="100" step="1" required />
+          </label>
+          <label class="pn-field">
+            <span>2. Norma, POS, &amp; K3LH <em>(20% praktik)</em></span>
+            <input type="number" id="pn-norma" min="0" max="100" step="1" required />
+          </label>
+          <label class="pn-field">
+            <span>3. Kompetensi Teknis Helper <em>(25% praktik)</em></span>
+            <input type="number" id="pn-teknis" min="0" max="100" step="1" required />
+          </label>
+          <label class="pn-field">
+            <span>4. Alur Bisnis &amp; Wirausaha <em>(10% praktik)</em></span>
+            <input type="number" id="pn-bisnis" min="0" max="100" step="1" required />
+          </label>
+          <label class="pn-field">
+            <span>5. Kedisiplinan &amp; Etos Kerja <em>(15% praktik)</em></span>
+            <input type="number" id="pn-disiplin" min="0" max="100" step="1" required />
+          </label>
+          <label class="pn-field">
+            <span>6. Ketelitian, Kerapian &amp; Kecekatan <em>(10% praktik)</em></span>
+            <input type="number" id="pn-teliti" min="0" max="100" step="1" required />
+          </label>
+        </div>
+
+        <div class="penilaian-summary">
+          <div class="pn-sum-box"><span>Praktik (80%)</span><strong id="pn-praktik-val">0</strong></div>
+          <div class="pn-sum-box"><span>Ujian CBT (20%)</span><strong id="pn-cbt-val">0</strong></div>
+          <div class="pn-sum-box highlight"><span>Nilai Akhir</span><strong id="pn-akhir-val">0</strong></div>
+          <div class="pn-sum-box highlight"><span>Predikat</span><strong id="pn-predikat-val">D (Kurang)</strong></div>
+        </div>
+
+        <h3 class="pn-section-title">Rekap Kehadiran &amp; Catatan Pembimbing</h3>
+        <div class="penilaian-attendance">
+          <label class="pn-field">
+            <span>Sakit (hari)</span>
+            <input type="number" id="pn-sakit" min="0" max="365" value="0" />
+          </label>
+          <label class="pn-field">
+            <span>Izin (hari)</span>
+            <input type="number" id="pn-izin" min="0" max="365" value="0" />
+          </label>
+          <label class="pn-field">
+            <span>Alpa (hari)</span>
+            <input type="number" id="pn-alpa" min="0" max="365" value="0" />
+          </label>
+        </div>
+
+        <label class="pn-field pn-desc-field">
+          <span>Catatan / Deskripsi Penilai</span>
+          <textarea id="pn-deskripsi" rows="3" placeholder="Contoh: Baik dalam membantu operasional harian, rapi, dan tertib mengikuti arahan operator."></textarea>
+        </label>
+
+        <div class="penilaian-actions no-print">
+          <button type="submit" id="btn-penilaian-save" class="btn btn-primary">Simpan Penilaian</button>
+          <p id="penilaian-save-msg" class="admin-pkl-msg" role="status" hidden></p>
+        </div>
+
+        <div class="penilaian-print-sign">
+          <div>
+            <span>Penilai / Pembimbing Lapangan</span>
+            <strong id="pn-sign-evaluator">Jefrianus Markus</strong>
+          </div>
+          <div>
+            <span>Pimpinan Dooren'z Percetakan</span>
+            <strong>David Laksono</strong>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 

@@ -17,6 +17,7 @@ const DEFAULT_PKL_ACCOUNTS = [
 
 const RESULTS_STORAGE_KEY = "doorenz_pkl_results_v1";
 const PKL_ACCOUNTS_STORAGE_KEY = "doorenz_pkl_accounts_v1";
+const PENILAIAN_STORAGE_KEY = "doorenz_pkl_penilaian_v1";
 
 // 18 Ikon SVG Resmi Toolbox CorelDRAW Graphics Suite 2022
 const COREL_ICONS = {
@@ -1172,6 +1173,7 @@ async function syncFromGoogleSheets() {
     if (Array.isArray(data.accounts)) {
       writePklAccounts(data.accounts.length > 0 ? data.accounts : DEFAULT_PKL_ACCOUNTS);
     }
+    if (Array.isArray(data.penilaian)) writePenilaianList(data.penilaian);
     return true;
   } catch {
     return false;
@@ -1191,6 +1193,47 @@ function loadPklAccounts() {
 
 function writePklAccounts(list) {
   writeJsonStorage(PKL_ACCOUNTS_STORAGE_KEY, list);
+}
+
+function loadPenilaianList() {
+  return readJsonStorage(PENILAIAN_STORAGE_KEY, []);
+}
+
+function writePenilaianList(list) {
+  writeJsonStorage(PENILAIAN_STORAGE_KEY, list);
+}
+
+function getPenilaianByUsername(username) {
+  const target = (username || "").trim().toLowerCase();
+  if (!target) return null;
+  return loadPenilaianList().find((p) => (p.username || "").trim().toLowerCase() === target) || null;
+}
+
+function getPenilaianPredicate(nilai) {
+  const n = Number(nilai || 0);
+  if (n >= 90) return "A (Sangat Baik)";
+  if (n >= 80) return "B (Baik)";
+  if (n >= 70) return "C (Cukup)";
+  return "D (Kurang)";
+}
+
+function calculatePenilaianMetrics(vals, scoreUjian) {
+  const praktik =
+    Number(vals.soft_skill || 0) * 0.20 +
+    Number(vals.norma_pos_k3lh || 0) * 0.20 +
+    Number(vals.kompetensi_teknis || 0) * 0.25 +
+    Number(vals.alur_bisnis || 0) * 0.10 +
+    Number(vals.kedisiplinan || 0) * 0.15 +
+    Number(vals.ketelitian || 0) * 0.10;
+  const praktikRounded = Math.round(praktik * 10) / 10;
+  const cbt = Number(scoreUjian || 0);
+  const nilaiAkhir = Math.round((praktik * 0.80 + cbt * 0.20) * 10) / 10;
+  return {
+    praktik: praktikRounded,
+    cbt,
+    nilai_akhir: nilaiAkhir,
+    predikat: getPenilaianPredicate(nilaiAkhir)
+  };
 }
 
 function renderPklAccounts() {
@@ -1269,6 +1312,13 @@ function renderAdminPanel() {
 
     const tdAct = document.createElement("td");
     tdAct.className = "no-print";
+    const existingPenilaian = getPenilaianByUsername(row.username);
+    const nilaiBtn = document.createElement("button");
+    nilaiBtn.type = "button";
+    nilaiBtn.className = `btn-nilai-row${existingPenilaian ? " graded" : ""}`;
+    nilaiBtn.textContent = existingPenilaian ? `Nilai (${existingPenilaian.nilai_akhir})` : "Nilai PKL";
+    nilaiBtn.addEventListener("click", () => openPenilaianModal(row.username));
+
     const certBtn = document.createElement("button");
     certBtn.type = "button";
     certBtn.className = "btn-cert-row";
@@ -1285,7 +1335,7 @@ function renderAdminPanel() {
       postToGoogleSheets({ action: "deleteResult", id: row.id });
       renderAdminPanel();
     });
-    tdAct.append(certBtn, delBtn);
+    tdAct.append(nilaiBtn, certBtn, delBtn);
     tr.appendChild(tdAct);
 
     tbody.appendChild(tr);
@@ -1897,6 +1947,43 @@ function openCertificate(entry, seqNum = 1) {
     qrWrap.title = publicUrl;
   }
 
+  // Isi Halaman 2 (Belakang Sertifikat: Transkrip Nilai PKL + CBT)
+  const pen = getPenilaianByUsername(entry.username);
+  const cbtScore = Number(entry.score ?? 0);
+  $("#cert-back-no").textContent = `No: ${defaultNo}`;
+  $("#cert-back-name").textContent = entry.name || "-";
+  $("#cert-back-school").textContent = entry.school || "-";
+  $("#cert-back-date").textContent = pen?.updatedAt ? formatExamDate(pen.updatedAt) : dateStr;
+
+  if (pen) {
+    const calc = calculatePenilaianMetrics(pen, cbtScore);
+    $("#cb-soft").textContent = String(pen.soft_skill ?? 0);
+    $("#cb-norma").textContent = String(pen.norma_pos_k3lh ?? 0);
+    $("#cb-teknis").textContent = String(pen.kompetensi_teknis ?? 0);
+    $("#cb-bisnis").textContent = String(pen.alur_bisnis ?? 0);
+    $("#cb-disiplin").textContent = String(pen.kedisiplinan ?? 0);
+    $("#cb-teliti").textContent = String(pen.ketelitian ?? 0);
+    $("#cb-praktik").textContent = String(calc.praktik);
+    $("#cb-cbt").textContent = String(cbtScore);
+    $("#cb-akhir").textContent = String(calc.nilai_akhir);
+    $("#cb-predikat").textContent = calc.predikat;
+    $("#cb-sakit").textContent = String(pen.sakit ?? 0);
+    $("#cb-izin").textContent = String(pen.izin ?? 0);
+    $("#cb-alpa").textContent = String(pen.alpa ?? 0);
+    $("#cb-desc").textContent = `Catatan Pembimbing: ${pen.deskripsi || "-"}`;
+  } else {
+    ["#cb-soft", "#cb-norma", "#cb-teknis", "#cb-bisnis", "#cb-disiplin", "#cb-teliti", "#cb-praktik"].forEach((id) => {
+      $(id).textContent = "-";
+    });
+    $("#cb-cbt").textContent = String(cbtScore);
+    $("#cb-akhir").textContent = "-";
+    $("#cb-predikat").textContent = "Belum Dinilai";
+    $("#cb-sakit").textContent = "0";
+    $("#cb-izin").textContent = "0";
+    $("#cb-alpa").textContent = "0";
+    $("#cb-desc").textContent = "Catatan Pembimbing: Menunggu input penilaian praktik lapangan.";
+  }
+
   $("#cert-overlay").hidden = false;
   $("#btn-cert-print").focus();
 }
@@ -2194,11 +2281,370 @@ async function downloadCertificatePng() {
     link.click();
   } finally {
     btn.disabled = false;
-    btn.textContent = "Download PNG";
+    btn.textContent = "Download PNG (Depan)";
+  }
+}
+
+async function downloadCertificateBackPng() {
+  const btn = $("#btn-cert-download-back");
+  btn.disabled = true;
+  btn.textContent = "Menyiapkan...";
+  try {
+    const W = 1920;
+    const H = 1356;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    const backSvg = $("#cert-back-sheet .cert-bg-svg");
+    if (backSvg) {
+      const bgImg = await svgElementToImage(backSvg);
+      ctx.drawImage(bgImg, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = "#fbfaf5";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Header
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#9e741c";
+    ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("DAFTAR NILAI PRAKTIK KERJA LAPANGAN (PKL)", 110, 118);
+    ctx.fillStyle = "#093521";
+    ctx.font = "800 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("DOOREN'Z PERCETAKAN SAMARINDA", 110, 162);
+
+    const noText = $("#cert-back-no").textContent.trim();
+    ctx.font = "700 20px Consolas, monospace";
+    const noW = Math.max(260, ctx.measureText(noText).width + 44);
+    drawRoundedRect(ctx, W - 110 - noW, 108, noW, 44, 22);
+    ctx.fillStyle = "rgba(251, 250, 245, 0.92)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(201, 155, 50, 0.75)";
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#0d442b";
+    ctx.fillText(noText, W - 110 - noW / 2, 137);
+
+    ctx.strokeStyle = "#c99b32";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(110, 186);
+    ctx.lineTo(W - 110, 186);
+    ctx.stroke();
+
+    // Info Siswa
+    drawRoundedRect(ctx, 110, 214, W - 220, 96, 16);
+    ctx.fillStyle = "#f3f7f4";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#cfe0d5";
+    ctx.stroke();
+
+    const infoCols = [
+      ["Nama Peserta:", $("#cert-back-name").textContent.trim()],
+      ["Kelas / Sekolah:", $("#cert-back-school").textContent.trim()],
+      ["Tanggal Penilaian:", $("#cert-back-date").textContent.trim()]
+    ];
+    ctx.textAlign = "left";
+    infoCols.forEach(([lbl, val], i) => {
+      const ix = 140 + i * 560;
+      ctx.fillStyle = "#3f5e4e";
+      ctx.font = "500 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(lbl, ix, 252);
+      ctx.fillStyle = "#093521";
+      ctx.font = "700 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(val, ix, 288);
+    });
+
+    // Tabel Nilai
+    const rows = [
+      ["1", "Soft Skill Dunia Kerja", "20% Praktik", $("#cb-soft").textContent.trim(), false],
+      ["2", "Norma, POS, & K3LH", "20% Praktik", $("#cb-norma").textContent.trim(), false],
+      ["3", "Kompetensi Teknis Helper", "25% Praktik", $("#cb-teknis").textContent.trim(), false],
+      ["4", "Alur Bisnis & Wawasan Wirausaha", "10% Praktik", $("#cb-bisnis").textContent.trim(), false],
+      ["5", "Kedisiplinan, Kehadiran, & Etos Kerja", "15% Praktik", $("#cb-disiplin").textContent.trim(), false],
+      ["6", "Ketelitian, Kerapian, & Kecekatan Kerja", "10% Praktik", $("#cb-teliti").textContent.trim(), false],
+      ["", "Rata-Rata Nilai Praktik Lapangan (Bobot 80%)", "80%", $("#cb-praktik").textContent.trim(), true],
+      ["", "Nilai Ujian Kompetensi CBT (Bobot 20%)", "20%", $("#cb-cbt").textContent.trim(), true]
+    ];
+
+    const tX = 110;
+    const tW = W - 220;
+    let tY = 340;
+    const rowH = 58;
+
+    ctx.fillStyle = "#093521";
+    ctx.fillRect(tX, tY, tW, rowH);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("NO", tX + 55, tY + 37);
+    ctx.textAlign = "left";
+    ctx.fillText("KOMPONEN & ASPEK PENILAIAN", tX + 130, tY + 37);
+    ctx.textAlign = "center";
+    ctx.fillText("BOBOT", tX + tW - 360, tY + 37);
+    ctx.fillText("NILAI", tX + tW - 120, tY + 37);
+    tY += rowH;
+
+    rows.forEach(([no, label, bobot, val, isSub]) => {
+      ctx.fillStyle = isSub ? "#f5f9f6" : "#ffffff";
+      ctx.fillRect(tX, tY, tW, rowH);
+      ctx.strokeStyle = "#d5e2da";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(tX, tY, tW, rowH);
+
+      ctx.fillStyle = "#093521";
+      ctx.font = `${isSub ? "700" : "500"} 23px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif`;
+      ctx.textAlign = "center";
+      if (no) ctx.fillText(no, tX + 55, tY + 37);
+      ctx.textAlign = "left";
+      ctx.fillText(label, tX + (no ? 130 : 32), tY + 37);
+      ctx.textAlign = "center";
+      ctx.font = "700 23px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(bobot, tX + tW - 360, tY + 37);
+      ctx.fillText(val, tX + tW - 120, tY + 37);
+      tY += rowH;
+    });
+
+    ctx.fillStyle = "#0d442b";
+    ctx.fillRect(tX, tY, tW, 64);
+    ctx.fillStyle = "#f3df9b";
+    ctx.font = "800 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("Nilai Akhir Gabungan & Predikat", tX + 32, tY + 42);
+    ctx.textAlign = "center";
+    ctx.fillText($("#cb-predikat").textContent.trim(), tX + tW - 360, tY + 42);
+    ctx.fillText($("#cb-akhir").textContent.trim(), tX + tW - 120, tY + 42);
+
+    // Kehadiran, Catatan, & TTD
+    const botY = 980;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#093521";
+    ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    const attText = `Kehadiran — Sakit: ${$("#cb-sakit").textContent}   Izin: ${$("#cb-izin").textContent}   Alpa: ${$("#cb-alpa").textContent}`;
+    ctx.fillText(attText, 110, botY);
+    ctx.fillStyle = "#213d2f";
+    ctx.font = "500 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    drawWrappedText(ctx, $("#cb-desc").textContent.trim(), 660, botY + 44, 1100, 32);
+
+    const signX = W - 320;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#3f5e4e";
+    ctx.font = "500 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("Pembimbing Lapangan", signX, 1020);
+    ctx.fillStyle = "#093521";
+    ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    const sName = "Jefrianus Markus";
+    ctx.fillText(sName, signX, 1152);
+    const sW = ctx.measureText(sName).width;
+    ctx.strokeStyle = "#093521";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(signX - sW / 2, 1161);
+    ctx.lineTo(signX + sW / 2, 1161);
+    ctx.stroke();
+    ctx.fillStyle = "#3f5e4e";
+    ctx.font = "500 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText("Dooren'z Percetakan Samarinda", signX, 1192);
+
+    const safeName = $("#cert-back-name").textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
+    const link = document.createElement("a");
+    link.download = `Nilai-PKL-${safeName}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Download PNG (Belakang)";
   }
 }
 
 $("#btn-cert-download").addEventListener("click", downloadCertificatePng);
+$("#btn-cert-download-back").addEventListener("click", downloadCertificateBackPng);
+
+// Penilaian Praktik PKL (Admin & Link Publik Karyawan ?penilaian=1)
+function getCbtScoreForUsername(username) {
+  const target = (username || "").trim().toLowerCase();
+  const match = loadExamResults().find((r) => (r.username || "").trim().toLowerCase() === target);
+  return match ? Number(match.score || 0) : 0;
+}
+
+function getAllStudentsForPenilaian() {
+  const map = new Map();
+  loadPklAccounts().forEach((a) => {
+    const u = (a.username || "").trim().toLowerCase();
+    if (u) map.set(u, { username: u, name: a.name || u, school: a.school || "-" });
+  });
+  loadExamResults().forEach((r) => {
+    const u = (r.username || "").trim().toLowerCase();
+    if (u && !map.has(u)) map.set(u, { username: u, name: r.name || u, school: r.school || "-" });
+  });
+  return Array.from(map.values());
+}
+
+function updatePenilaianLivePreview() {
+  const username = $("#penilaian-student-select").value;
+  const cbt = getCbtScoreForUsername(username);
+  const vals = {
+    soft_skill: Number($("#pn-soft-skill").value || 0),
+    norma_pos_k3lh: Number($("#pn-norma").value || 0),
+    kompetensi_teknis: Number($("#pn-teknis").value || 0),
+    alur_bisnis: Number($("#pn-bisnis").value || 0),
+    kedisiplinan: Number($("#pn-disiplin").value || 0),
+    ketelitian: Number($("#pn-teliti").value || 0)
+  };
+  const calc = calculatePenilaianMetrics(vals, cbt);
+  $("#pn-cbt-inline").textContent = String(cbt);
+  $("#pn-praktik-val").textContent = String(calc.praktik);
+  $("#pn-cbt-val").textContent = String(calc.cbt);
+  $("#pn-akhir-val").textContent = String(calc.nilai_akhir);
+  $("#pn-predikat-val").textContent = calc.predikat;
+  const evalName = $("#pn-evaluator").value.trim();
+  $("#pn-sign-evaluator").textContent = evalName || "Jefrianus Markus";
+  return calc;
+}
+
+function loadPenilaianIntoForm(username) {
+  const students = getAllStudentsForPenilaian();
+  const stu = students.find((s) => s.username === username) || students[0];
+  if (!stu) return;
+  $("#penilaian-student-select").value = stu.username;
+  $("#pn-school-display").textContent = stu.school || "-";
+
+  const existing = getPenilaianByUsername(stu.username);
+  $("#pn-soft-skill").value = existing ? String(existing.soft_skill ?? "") : "";
+  $("#pn-norma").value = existing ? String(existing.norma_pos_k3lh ?? "") : "";
+  $("#pn-teknis").value = existing ? String(existing.kompetensi_teknis ?? "") : "";
+  $("#pn-bisnis").value = existing ? String(existing.alur_bisnis ?? "") : "";
+  $("#pn-disiplin").value = existing ? String(existing.kedisiplinan ?? "") : "";
+  $("#pn-teliti").value = existing ? String(existing.ketelitian ?? "") : "";
+  $("#pn-sakit").value = existing ? String(existing.sakit ?? 0) : "0";
+  $("#pn-izin").value = existing ? String(existing.izin ?? 0) : "0";
+  $("#pn-alpa").value = existing ? String(existing.alpa ?? 0) : "0";
+  $("#pn-deskripsi").value = existing ? String(existing.deskripsi || "") : "";
+  $("#penilaian-save-msg").hidden = true;
+  updatePenilaianLivePreview();
+}
+
+function openPenilaianModal(defaultUsername = "") {
+  const select = $("#penilaian-student-select");
+  const students = getAllStudentsForPenilaian();
+  select.innerHTML = "";
+  students.forEach((s) => {
+    const opt = document.createElement("option");
+    opt.value = s.username;
+    opt.textContent = `${s.name} (${s.username})`;
+    select.appendChild(opt);
+  });
+  const target = (defaultUsername || (students[0] && students[0].username) || "").toLowerCase();
+  if (target) loadPenilaianIntoForm(target);
+  $("#penilaian-overlay").hidden = false;
+}
+
+$("#penilaian-student-select").addEventListener("change", (e) => {
+  loadPenilaianIntoForm(e.target.value);
+});
+
+["#pn-soft-skill", "#pn-norma", "#pn-teknis", "#pn-bisnis", "#pn-disiplin", "#pn-teliti", "#pn-evaluator"].forEach((sel) => {
+  $(sel).addEventListener("input", updatePenilaianLivePreview);
+});
+
+$("#btn-penilaian-close").addEventListener("click", () => {
+  $("#penilaian-overlay").hidden = true;
+});
+
+$("#btn-penilaian-print").addEventListener("click", () => {
+  $("#penilaian-print-date").textContent = `Dicetak: ${new Date().toLocaleString("id-ID")}`;
+  document.body.classList.add("printing-penilaian");
+  window.print();
+});
+
+window.addEventListener("afterprint", () => {
+  document.body.classList.remove("printing-penilaian");
+});
+
+$("#penilaian-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = $("#penilaian-student-select").value.trim().toLowerCase();
+  const stu = getAllStudentsForPenilaian().find((s) => s.username === username);
+  if (!stu) return;
+
+  const vals = {
+    soft_skill: Number($("#pn-soft-skill").value || 0),
+    norma_pos_k3lh: Number($("#pn-norma").value || 0),
+    kompetensi_teknis: Number($("#pn-teknis").value || 0),
+    alur_bisnis: Number($("#pn-bisnis").value || 0),
+    kedisiplinan: Number($("#pn-disiplin").value || 0),
+    ketelitian: Number($("#pn-teliti").value || 0)
+  };
+  const cbt = getCbtScoreForUsername(username);
+  const calc = calculatePenilaianMetrics(vals, cbt);
+  const evalName = $("#pn-evaluator").value.trim();
+  let deskripsi = $("#pn-deskripsi").value.trim();
+  if (evalName && !deskripsi.startsWith(`[Penilai: ${evalName}]`)) {
+    deskripsi = `[Penilai: ${evalName}] ${deskripsi}`.trim();
+  }
+
+  const existing = getPenilaianByUsername(username);
+  const entry = {
+    id: (existing && existing.id) || `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    username,
+    name: stu.name,
+    school: stu.school,
+    ...vals,
+    score_ujian: cbt,
+    nilai_akhir: calc.nilai_akhir,
+    predikat: calc.predikat,
+    sakit: Number($("#pn-sakit").value || 0),
+    izin: Number($("#pn-izin").value || 0),
+    alpa: Number($("#pn-alpa").value || 0),
+    deskripsi,
+    updatedAt: new Date().toLocaleString("id-ID")
+  };
+
+  const list = loadPenilaianList().filter((p) => (p.username || "").toLowerCase() !== username);
+  list.push(entry);
+  writePenilaianList(list);
+
+  const btn = $("#btn-penilaian-save");
+  const msgEl = $("#penilaian-save-msg");
+  btn.disabled = true;
+  btn.textContent = "Menyimpan...";
+  const ok = await postToGoogleSheets({ action: "savePenilaian", penilaian: entry });
+  btn.disabled = false;
+  btn.textContent = "Simpan Penilaian";
+
+  msgEl.className = "admin-pkl-msg ok";
+  msgEl.textContent = ok
+    ? `Penilaian "${stu.name}" tersimpan ke Google Sheets (Nilai Akhir: ${calc.nilai_akhir} · ${calc.predikat}).`
+    : `Penilaian "${stu.name}" tersimpan lokal (Nilai Akhir: ${calc.nilai_akhir} · ${calc.predikat}).`;
+  msgEl.hidden = false;
+
+  if (!$("#admin-panel").hidden) renderAdminPanel();
+});
+
+$("#btn-copy-penilaian-link").addEventListener("click", async () => {
+  const link = window.location.protocol.startsWith("http")
+    ? `${window.location.origin}${window.location.pathname}?penilaian=1`
+    : "https://ujian-pkl-rho.vercel.app/?penilaian=1";
+  const statusEl = $("#admin-sync-status");
+  try {
+    await navigator.clipboard.writeText(link);
+    statusEl.textContent = `Link penilaian karyawan disalin: ${link}`;
+  } catch {
+    window.prompt("Salin link penilaian karyawan:", link);
+  }
+});
+
+// Akses link publik Penilaian Karyawan (?penilaian=1 atau ?nilai=1)
+(async function handlePublicPenilaianLink() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has("penilaian") && !params.has("nilai")) return;
+  if (GOOGLE_SCRIPT_URL) await syncFromGoogleSheets();
+  openPenilaianModal(params.get("user") || "");
+})();
 
 // Akses sertifikat publik melalui URL QR Code (?cert=005.XII/04-DRZ.026)
 (async function handlePublicCertLink() {

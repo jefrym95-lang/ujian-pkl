@@ -14,21 +14,30 @@
 
 const SHEET_RESULTS = "HasilUjian";
 const SHEET_ACCOUNTS = "AkunPKL";
+const SHEET_PENILAIAN = "PenilaianPKL";
 
 const HEADERS_RESULTS = [
   "id", "username", "name", "school", "correct", "total", "score", "violations", "duration", "status", "finishedAt"
 ];
 const HEADERS_ACCOUNTS = ["username", "password", "name", "school"];
+const HEADERS_PENILAIAN = [
+  "id", "username", "name", "school",
+  "soft_skill", "norma_pos_k3lh", "kompetensi_teknis", "alur_bisnis", "kedisiplinan", "ketelitian",
+  "score_ujian", "nilai_akhir", "predikat",
+  "sakit", "izin", "alpa", "deskripsi", "updatedAt"
+];
 
 function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const resSheet = getOrCreateSheet_(ss, SHEET_RESULTS, HEADERS_RESULTS);
   const accSheet = getOrCreateSheet_(ss, SHEET_ACCOUNTS, HEADERS_ACCOUNTS);
+  const penSheet = getOrCreateSheet_(ss, SHEET_PENILAIAN, HEADERS_PENILAIAN);
 
   return jsonResponse_({
     ok: true,
     results: sheetToObjects_(resSheet, HEADERS_RESULTS).reverse(),
-    accounts: sheetToObjects_(accSheet, HEADERS_ACCOUNTS)
+    accounts: sheetToObjects_(accSheet, HEADERS_ACCOUNTS),
+    penilaian: sheetToObjects_(penSheet, HEADERS_PENILAIAN)
   });
 }
 
@@ -87,6 +96,39 @@ function doPost(e) {
     if (action === "deleteAccount" && payload.username) {
       const sheet = getOrCreateSheet_(ss, SHEET_ACCOUNTS, HEADERS_ACCOUNTS);
       deleteRowsByCol_(sheet, 1, String(payload.username).toLowerCase());
+      return jsonResponse_({ ok: true });
+    }
+
+    if (action === "savePenilaian" && (payload.penilaian || payload.username)) {
+      const sheet = getOrCreateSheet_(ss, SHEET_PENILAIAN, HEADERS_PENILAIAN);
+      const p = payload.penilaian || payload;
+      const uname = String(p.username || "").toLowerCase();
+      upsertRowByCol_(sheet, 2, uname, [
+        String(p.id || Date.now()),
+        uname,
+        String(p.name || ""),
+        String(p.school || ""),
+        Number(p.soft_skill || 0),
+        Number(p.norma_pos_k3lh || 0),
+        Number(p.kompetensi_teknis || 0),
+        Number(p.alur_bisnis || 0),
+        Number(p.kedisiplinan || 0),
+        Number(p.ketelitian || 0),
+        Number(p.score_ujian || 0),
+        Number(p.nilai_akhir || 0),
+        String(p.predikat || ""),
+        Number(p.sakit || 0),
+        Number(p.izin || 0),
+        Number(p.alpa || 0),
+        String(p.deskripsi || ""),
+        String(p.updatedAt || new Date().toLocaleString("id-ID"))
+      ]);
+      return jsonResponse_({ ok: true });
+    }
+
+    if (action === "deletePenilaian" && payload.username) {
+      const sheet = getOrCreateSheet_(ss, SHEET_PENILAIAN, HEADERS_PENILAIAN);
+      deleteRowsByCol_(sheet, 2, String(payload.username).toLowerCase());
       return jsonResponse_({ ok: true });
     }
 
