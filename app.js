@@ -1950,14 +1950,18 @@ function openCertificate(entry, seqNum = 1) {
   if (!entry) return;
   const defaultNo = getCertificateNumber(entry, seqNum);
   const dateStr = formatExamDate(entry.finishedAt);
+  const pen = getPenilaianByUsername(entry.username);
+  const cbtScore = Number(entry.score ?? 0);
+  const calc = pen ? calculatePenilaianMetrics(pen, cbtScore) : null;
+  const frontScore = calc ? calc.nilai_akhir : cbtScore;
 
   $("#cert-number").textContent = `No: ${defaultNo}`;
   $("#cert-toolbar-no").textContent = `No: ${defaultNo}`;
   $("#cert-toolbar-name").textContent = entry.name || "-";
   $("#cert-name").textContent = entry.name || "-";
   $("#cert-school").textContent = entry.school || "-";
-  $("#cert-score").textContent = String(entry.score ?? 0);
-  $("#cert-predicate").textContent = getCertPredicate(entry.score);
+  $("#cert-score").textContent = String(frontScore);
+  $("#cert-predicate").textContent = getCertPredicate(frontScore);
   $("#cert-date").textContent = `Samarinda, ${dateStr}`;
   $("#cert-signer-display").textContent = "David Laksono";
 
@@ -1969,15 +1973,11 @@ function openCertificate(entry, seqNum = 1) {
   }
 
   // Isi Halaman 2 (Belakang Sertifikat: Transkrip Nilai PKL + CBT)
-  const pen = getPenilaianByUsername(entry.username);
-  const cbtScore = Number(entry.score ?? 0);
-  $("#cert-back-no").textContent = `No: ${defaultNo}`;
   $("#cert-back-name").textContent = entry.name || "-";
   $("#cert-back-school").textContent = entry.school || "-";
   $("#cert-back-date").textContent = pen?.updatedAt ? formatExamDate(pen.updatedAt) : dateStr;
 
-  if (pen) {
-    const calc = calculatePenilaianMetrics(pen, cbtScore);
+  if (pen && calc) {
     const pt = (val, totalWeight) => (Math.round(Number(val || 0) * totalWeight * 10) / 10).toFixed(1);
     $("#cb-soft").textContent = String(pen.soft_skill ?? 0);
     $("#cb-soft-pt").textContent = pt(pen.soft_skill, 0.16);
@@ -2052,7 +2052,7 @@ $("#btn-cert-print").addEventListener("click", () => {
     document.head.appendChild(pageStyle);
   }
   document.body.classList.add("printing-cert");
-  window.print();
+  requestAnimationFrame(() => window.print());
 });
 
 window.addEventListener("afterprint", () => {
@@ -2355,19 +2355,6 @@ async function downloadCertificateBackPng() {
     ctx.fillStyle = "#093521";
     ctx.font = "800 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.fillText("DOOREN'Z PERCETAKAN SAMARINDA", 110, 162);
-
-    const noText = $("#cert-back-no").textContent.trim();
-    ctx.font = "700 20px Consolas, monospace";
-    const noW = Math.max(260, ctx.measureText(noText).width + 44);
-    drawRoundedRect(ctx, W - 110 - noW, 108, noW, 44, 22);
-    ctx.fillStyle = "rgba(251, 250, 245, 0.92)";
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "rgba(201, 155, 50, 0.75)";
-    ctx.stroke();
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#0d442b";
-    ctx.fillText(noText, W - 110 - noW / 2, 137);
 
     ctx.strokeStyle = "#c99b32";
     ctx.lineWidth = 4;

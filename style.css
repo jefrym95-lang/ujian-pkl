@@ -2136,10 +2136,11 @@ body.exam-blurred .quiz-protected {
   html:has(body.printing-cert),
   body.printing-cert {
     width: 100% !important;
-    height: 100% !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
+    overflow: visible !important;
   }
 
   body.printing-cert > :not(#cert-overlay) {
@@ -2149,7 +2150,7 @@ body.exam-blurred .quiz-protected {
   body.printing-cert .cert-overlay {
     position: static !important;
     width: 100% !important;
-    height: 100% !important;
+    height: auto !important;
     background: none !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -2160,22 +2161,22 @@ body.exam-blurred .quiz-protected {
   body.printing-cert .cert-modal-wrap {
     max-width: none !important;
     width: 100% !important;
-    height: 100% !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
   }
 
   body.printing-cert .cert-scroll {
     width: 100% !important;
-    height: 100% !important;
+    height: auto !important;
     overflow: visible !important;
     padding: 0 !important;
     margin: 0 !important;
   }
 
   body.printing-cert .cert-sheet {
-    width: 297mm !important;
-    height: 209.6mm !important;
+    width: 100% !important;
+    height: 209mm !important;
     max-width: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
@@ -2483,20 +2484,25 @@ body.exam-blurred .quiz-protected {
   text-align: center;
 }
 
-.cert-back-table td:nth-child(3),
-.cert-back-table th:nth-child(3) {
-  width: 112px;
-  text-align: center;
-  font-weight: 600;
-}
-
-.cert-back-table td:nth-child(4),
-.cert-back-table td:nth-child(5),
-.cert-back-table th:nth-child(4),
-.cert-back-table th:nth-child(5) {
-  width: 78px;
+.cert-back-table td:nth-last-child(3),
+.cert-back-table th:nth-last-child(3) {
+  width: 90px;
   text-align: center;
   font-weight: 700;
+}
+
+.cert-back-table td:nth-last-child(2),
+.cert-back-table td:nth-last-child(1),
+.cert-back-table th:nth-last-child(2),
+.cert-back-table th:nth-last-child(1) {
+  width: 82px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.cert-back-table tfoot th:first-child {
+  text-align: left;
+  width: auto;
 }
 
 .cb-ind {
