@@ -2393,7 +2393,7 @@ body.exam-blurred .quiz-protected {
 
 .penilaian-print-sign span {
   display: block;
-  margin-bottom: 48px;
+  margin-bottom: 6px;
 }
 
 .penilaian-print-sign strong {
@@ -2569,7 +2569,15 @@ body.exam-blurred .quiz-protected {
 
 .cb-sign-role {
   display: block;
-  margin-bottom: 44px;
+  margin-bottom: 2px;
+}
+
+.cb-sign-img {
+  display: block;
+  height: 50px;
+  width: auto;
+  margin: 2px auto 2px;
+  object-fit: contain;
 }
 
 .cert-back-sign strong {

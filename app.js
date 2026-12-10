@@ -2490,20 +2490,28 @@ async function downloadCertificateBackPng() {
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.fillText("Pembimbing Lapangan", signX, 1044);
+    try {
+      const ttdImg = await loadImageAsync("ttd-jefri.png");
+      const ttdH = 104;
+      const ttdW = (ttdImg.width / ttdImg.height) * ttdH;
+      ctx.drawImage(ttdImg, signX - ttdW / 2, 1052, ttdW, ttdH);
+    } catch {
+      // Abaikan jika gambar ttd gagal dimuat
+    }
     ctx.fillStyle = "#093521";
     ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     const sName = "Jefrianus Markus";
-    ctx.fillText(sName, signX, 1168);
+    ctx.fillText(sName, signX, 1172);
     const sW = ctx.measureText(sName).width;
     ctx.strokeStyle = "#093521";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(signX - sW / 2, 1177);
-    ctx.lineTo(signX + sW / 2, 1177);
+    ctx.moveTo(signX - sW / 2, 1181);
+    ctx.lineTo(signX + sW / 2, 1181);
     ctx.stroke();
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Dooren'z Percetakan Samarinda", signX, 1208);
+    ctx.fillText("Dooren'z Percetakan Samarinda", signX, 1212);
 
     const safeName = $("#cert-back-name").textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
     await triggerCanvasPngDownload(canvas, `Nilai-PKL-${safeName}.png`);
