@@ -1880,7 +1880,7 @@ body.exam-blurred .quiz-protected {
   position: relative;
   z-index: 1;
   height: 100%;
-  padding: 32px 56px 42px;
+  padding: 24px 56px 34px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2061,23 +2061,23 @@ body.exam-blurred .quiz-protected {
 }
 
 .cert-footer {
-  padding: 4px 12px 0;
+  padding: 0 24px;
 }
 
 .cert-date-top {
   text-align: center;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: #213d2f;
   margin-bottom: 2px;
 }
 
 .cert-footer-grid {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: end;
-  gap: 16px;
-  max-width: 780px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  max-width: 700px;
   margin: 0 auto;
 }
 
@@ -2089,8 +2089,8 @@ body.exam-blurred .quiz-protected {
 }
 
 .cert-seal svg {
-  width: 96px;
-  height: 96px;
+  width: 102px;
+  height: 102px;
   display: block;
 }
 
@@ -2099,11 +2099,12 @@ body.exam-blurred .quiz-protected {
   text-align: center;
   font-size: 0.82rem;
   color: #213d2f;
+  min-width: 240px;
 }
 
 .cert-sign-role {
   display: block;
-  margin-bottom: 32px;
+  margin-bottom: 62px;
 }
 
 .cert-sign strong,
@@ -2568,7 +2569,7 @@ body.exam-blurred .quiz-protected {
 
 .cb-sign-role {
   display: block;
-  margin-bottom: 28px;
+  margin-bottom: 44px;
 }
 
 .cert-back-sign strong {

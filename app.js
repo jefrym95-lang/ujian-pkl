@@ -1975,7 +1975,7 @@ function openCertificate(entry, seqNum = 1) {
   // Isi Halaman 2 (Belakang Sertifikat: Transkrip Nilai PKL + CBT)
   $("#cert-back-name").textContent = entry.name || "-";
   $("#cert-back-school").textContent = entry.school || "-";
-  $("#cert-back-date").textContent = pen?.updatedAt ? formatExamDate(pen.updatedAt) : dateStr;
+  $("#cert-back-date").textContent = dateStr;
 
   if (pen && calc) {
     const pt = (val, totalWeight) => (Math.round(Number(val || 0) * totalWeight * 10) / 10).toFixed(1);
@@ -2178,15 +2178,15 @@ async function downloadCertificatePng() {
     ctx.fillStyle = "#0d442b";
     ctx.fillText(certNoText, W - 110 - noW / 2, 95);
 
-    // 4. Judul SERTIFIKAT & Pita Swallowtail UJI KOMPETENSI
+    // 4. Judul SERTIFIKAT & Pita Swallowtail UJI KOMPETENSI (dinaikkan agar area TTD lega)
     ctx.fillStyle = "#093521";
     ctx.font = "700 94px Georgia, 'Times New Roman', serif";
-    ctx.fillText("SERTIFIKAT", W / 2, 376);
+    ctx.fillText("SERTIFIKAT", W / 2, 344);
 
     const ribW = 420;
     const ribH = 54;
     const ribX = W / 2 - ribW / 2;
-    const ribY = 404;
+    const ribY = 372;
     ctx.strokeStyle = "#c99b32";
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -2224,34 +2224,34 @@ async function downloadCertificatePng() {
     // 5. Penerima, Sekolah, & Deskripsi
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Diberikan kepada:", W / 2, 514);
+    ctx.fillText("Diberikan kepada:", W / 2, 478);
 
     const recipientName = $("#cert-name").textContent.trim();
     ctx.fillStyle = "#072c1b";
     ctx.font = "700 66px Georgia, 'Times New Roman', serif";
-    ctx.fillText(recipientName, W / 2, 594);
+    ctx.fillText(recipientName, W / 2, 558);
     const nameLineW = Math.max(460, Math.min(920, ctx.measureText(recipientName).width + 120));
     ctx.strokeStyle = "#c99b32";
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(W / 2 - nameLineW / 2, 616);
-    ctx.lineTo(W / 2 + nameLineW / 2, 616);
+    ctx.moveTo(W / 2 - nameLineW / 2, 580);
+    ctx.lineTo(W / 2 + nameLineW / 2, 580);
     ctx.stroke();
 
     ctx.fillStyle = "#166534";
     ctx.font = "700 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText($("#cert-school").textContent.trim(), W / 2, 662);
+    ctx.fillText($("#cert-school").textContent.trim(), W / 2, 626);
 
     ctx.fillStyle = "#213d2f";
     ctx.font = "500 25px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     const desc = "Telah mengikuti dan menyelesaikan ujian kompetensi bidang Operasional Percetakan, Helper Produksi, Desain Grafis, Pra-Cetak, & CorelDRAW yang diselenggarakan oleh Dooren'z Percetakan Samarinda dengan perolehan hasil:";
-    drawWrappedText(ctx, desc, W / 2, 720, 1240, 36);
+    drawWrappedText(ctx, desc, W / 2, 682, 1240, 36);
 
     // 6. Kotak Metrik Skor & Predikat
     const boxW = 620;
     const boxH = 112;
     const boxX = W / 2 - boxW / 2;
-    const boxY = 824;
+    const boxY = 786;
     drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 18);
     ctx.fillStyle = "#093521";
     ctx.fill();
@@ -2273,47 +2273,39 @@ async function downloadCertificatePng() {
       ctx.fillText(val, mx, boxY + 84);
     });
 
-    // 7. Tanggal, Medali Emas, & Tanda Tangan Kiri-Kanan
-    ctx.fillStyle = "#213d2f";
-    ctx.font = "600 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText($("#cert-date").textContent.trim(), W / 2, 1002);
-
+    // 7. QR Code (Kiri) & Tanda Tangan Pimpinan (Kanan) dengan ruang TTD lega
     const sealSvg = $("#cert-qr-wrap svg");
     if (sealSvg) {
       const sealImg = await svgElementToImage(sealSvg);
-      ctx.drawImage(sealImg, W / 2 - 96, 1028, 192, 192);
+      ctx.drawImage(sealImg, 270, 1020, 204, 204);
     }
 
-    const leftX = W / 2 - 470;
-    const rightX = W / 2 + 470;
-    const leftName = "Jefrianus Markus";
+    const rightX = W - 430;
     const rightName = $("#cert-signer-display").textContent.trim();
+
+    ctx.fillStyle = "#213d2f";
+    ctx.font = "600 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText($("#cert-date").textContent.trim(), rightX, 976);
 
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Pembimbing Lapangan", leftX, 1066);
-    ctx.fillText("Pimpinan", rightX, 1066);
+    ctx.fillText("Pimpinan", rightX, 1012);
 
     ctx.fillStyle = "#093521";
     ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText(leftName, leftX, 1196);
-    ctx.fillText(rightName, rightX, 1196);
+    ctx.fillText(rightName, rightX, 1188);
 
-    const leftW = ctx.measureText(leftName).width;
     const rightW = ctx.measureText(rightName).width;
     ctx.strokeStyle = "#093521";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(leftX - leftW / 2, 1205);
-    ctx.lineTo(leftX + leftW / 2, 1205);
-    ctx.moveTo(rightX - rightW / 2, 1205);
-    ctx.lineTo(rightX + rightW / 2, 1205);
+    ctx.moveTo(rightX - rightW / 2, 1197);
+    ctx.lineTo(rightX + rightW / 2, 1197);
     ctx.stroke();
 
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Dooren'z Percetakan Samarinda", leftX, 1236);
-    ctx.fillText("Dooren'z Percetakan Samarinda", rightX, 1236);
+    ctx.fillText("Dooren'z Percetakan Samarinda", rightX, 1228);
 
     const safeName = recipientName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
     const link = document.createElement("a");
