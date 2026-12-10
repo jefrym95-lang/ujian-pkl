@@ -2070,13 +2070,41 @@ function loadImageAsync(src) {
   });
 }
 
-function svgElementToImage(svgEl) {
+function svgElementToImage(svgEl, width, height) {
   const clone = svgEl.cloneNode(true);
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  if (width) clone.setAttribute("width", String(width));
+  if (height) clone.setAttribute("height", String(height));
   const xml = new XMLSerializer().serializeToString(clone);
   const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   return loadImageAsync(url).finally(() => URL.revokeObjectURL(url));
+}
+
+function triggerCanvasPngDownload(canvas, filename) {
+  return new Promise((resolve) => {
+    if (canvas.toBlob) {
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          resolve();
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        resolve();
+      }, "image/png");
+    } else {
+      const link = document.createElement("a");
+      link.download = filename;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      resolve();
+    }
+  });
 }
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -2116,17 +2144,21 @@ async function downloadCertificatePng() {
   btn.disabled = true;
   btn.textContent = "Menyiapkan...";
   try {
+    const SCALE = 2; // 3840x2712 (~328 DPI A4 landscape — kualitas cetak HD)
     const W = 1920;
     const H = 1356;
     const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
+    canvas.width = W * SCALE;
+    canvas.height = H * SCALE;
     const ctx = canvas.getContext("2d");
+    ctx.scale(SCALE, SCALE);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
 
-    // 1. Latar SVG lengkungan hijau tua & emas
+    // 1. Latar SVG lengkungan hijau tua & emas (dirender native 4K)
     const bgSvg = $(".cert-bg-svg");
     if (bgSvg) {
-      const bgImg = await svgElementToImage(bgSvg);
+      const bgImg = await svgElementToImage(bgSvg, W * SCALE, H * SCALE);
       ctx.drawImage(bgImg, 0, 0, W, H);
     } else {
       ctx.fillStyle = "#fbfaf5";
@@ -2276,7 +2308,7 @@ async function downloadCertificatePng() {
     // 7. QR Code (Kiri) & Tanda Tangan Pimpinan (Kanan) dengan ruang TTD lega
     const sealSvg = $("#cert-qr-wrap svg");
     if (sealSvg) {
-      const sealImg = await svgElementToImage(sealSvg);
+      const sealImg = await svgElementToImage(sealSvg, 204 * SCALE, 204 * SCALE);
       ctx.drawImage(sealImg, 270, 1020, 204, 204);
     }
 
@@ -2308,10 +2340,7 @@ async function downloadCertificatePng() {
     ctx.fillText("Dooren'z Percetakan Samarinda", rightX, 1228);
 
     const safeName = recipientName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
-    const link = document.createElement("a");
-    link.download = `Sertifikat-PKL-${safeName}.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    await triggerCanvasPngDownload(canvas, `Sertifikat-PKL-${safeName}.png`);
   } finally {
     btn.disabled = false;
     btn.textContent = "Download PNG (Depan)";
@@ -2323,16 +2352,20 @@ async function downloadCertificateBackPng() {
   btn.disabled = true;
   btn.textContent = "Menyiapkan...";
   try {
+    const SCALE = 2; // 3840x2712 (~328 DPI A4 landscape — kualitas cetak HD)
     const W = 1920;
     const H = 1356;
     const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
+    canvas.width = W * SCALE;
+    canvas.height = H * SCALE;
     const ctx = canvas.getContext("2d");
+    ctx.scale(SCALE, SCALE);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
 
     const backSvg = $("#cert-back-sheet .cert-bg-svg");
     if (backSvg) {
-      const bgImg = await svgElementToImage(backSvg);
+      const bgImg = await svgElementToImage(backSvg, W * SCALE, H * SCALE);
       ctx.drawImage(bgImg, 0, 0, W, H);
     } else {
       ctx.fillStyle = "#fbfaf5";
@@ -2473,10 +2506,7 @@ async function downloadCertificateBackPng() {
     ctx.fillText("Dooren'z Percetakan Samarinda", signX, 1208);
 
     const safeName = $("#cert-back-name").textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
-    const link = document.createElement("a");
-    link.download = `Nilai-PKL-${safeName}.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    await triggerCanvasPngDownload(canvas, `Nilai-PKL-${safeName}.png`);
   } finally {
     btn.disabled = false;
     btn.textContent = "Download PNG (Belakang)";
