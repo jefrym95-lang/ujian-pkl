@@ -2339,6 +2339,15 @@ async function downloadCertificatePng() {
     ctx.font = "500 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.fillText("Dooren'z Percetakan Samarinda", rightX, 1228);
 
+    try {
+      const ttdDavid = await loadImageAsync("ttd-david.png");
+      const ttdH = 196;
+      const ttdW = (ttdDavid.width / ttdDavid.height) * ttdH;
+      ctx.drawImage(ttdDavid, rightX - ttdW / 2, 1022, ttdW, ttdH);
+    } catch {
+      // Abaikan jika gambar ttd gagal dimuat
+    }
+
     const safeName = recipientName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
     await triggerCanvasPngDownload(canvas, `Sertifikat-PKL-${safeName}.png`);
   } finally {
@@ -2490,14 +2499,6 @@ async function downloadCertificateBackPng() {
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.fillText("Pembimbing Lapangan", signX, 1044);
-    try {
-      const ttdImg = await loadImageAsync("ttd-jefri.png");
-      const ttdH = 104;
-      const ttdW = (ttdImg.width / ttdImg.height) * ttdH;
-      ctx.drawImage(ttdImg, signX - ttdW / 2, 1052, ttdW, ttdH);
-    } catch {
-      // Abaikan jika gambar ttd gagal dimuat
-    }
     ctx.fillStyle = "#093521";
     ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     const sName = "Jefrianus Markus";
@@ -2512,6 +2513,14 @@ async function downloadCertificateBackPng() {
     ctx.fillStyle = "#3f5e4e";
     ctx.font = "500 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.fillText("Dooren'z Percetakan Samarinda", signX, 1212);
+    try {
+      const ttdImg = await loadImageAsync("ttd-jefri.png");
+      const ttdH = 160;
+      const ttdW = (ttdImg.width / ttdImg.height) * ttdH;
+      ctx.drawImage(ttdImg, signX - ttdW / 2, 1038, ttdW, ttdH);
+    } catch {
+      // Abaikan jika gambar ttd gagal dimuat
+    }
 
     const safeName = $("#cert-back-name").textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "peserta";
     await triggerCanvasPngDownload(canvas, `Nilai-PKL-${safeName}.png`);
